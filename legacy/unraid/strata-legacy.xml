@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>strata</Name>
+  <Repository>ghcr.io/popoboxxo/strata:latest-legacy</Repository>
+  <Registry>https://github.com/Popoboxxo/Strata/pkgs/container/strata</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/Popoboxxo/Strata</Support>
+  <Project>https://github.com/Niko1221/Strata</Project>
+  <Overview>Strata LLM server (OpenAI and Anthropic compatible API) for a Pascal card and a CPU without AVX2. Experimental and slow. The first start downloads the model (more than 15 GB).</Overview>
+  <Category>AI:</Category>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/Popoboxxo/Strata/main/legacy/unraid/strata-legacy.xml</TemplateURL>
+  <ExtraParams>--runtime=nvidia --ulimit memlock=-1:-1 --shm-size=2g --stop-timeout=120</ExtraParams>
+  <Config Name="API port" Target="8080" Default="8080" Mode="tcp" Description="Host port of the API and the web page" Type="Port" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="Data folder" Target="/data" Default="/mnt/user/appdata/strata" Mode="rw" Description="Model files, presets, key, logs. Put it on the SSD." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/strata</Config>
+  <Config Name="API key" Target="API_KEY" Default="" Mode="" Description="Key the clients must send, 16 characters or more (openssl rand -hex 24)" Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="GPU" Target="NVIDIA_VISIBLE_DEVICES" Default="all" Mode="" Description="all, or the GPU UUID from the Nvidia Driver plugin" Type="Variable" Display="always" Required="true" Mask="false">all</Config>
+  <Config Name="Model family" Target="FAMILY" Default="qwen4-35b-a3b" Mode="" Description="" Type="Variable" Display="always" Required="false" Mask="false">qwen4-35b-a3b</Config>
+  <Config Name="Model" Target="MODEL" Default="Compact" Mode="" Description="" Type="Variable" Display="always" Required="false" Mask="false">Compact</Config>
+  <Config Name="Context" Target="CONTEXT" Default="32k" Mode="" Description="32k, 64k, 128k" Type="Variable" Display="always" Required="false" Mask="false">32k</Config>
+  <Config Name="Parallel requests" Target="PARALLEL" Default="1" Mode="" Description="1 to 8" Type="Variable" Display="advanced" Required="false" Mask="false">1</Config>
+  <Config Name="Pictures" Target="VISION" Default="off" Mode="" Description="The image has no picture reader: leave off" Type="Variable" Display="advanced" Required="false" Mask="false">off</Config>
+  <Config Name="Drafting" Target="DRAFTING" Default="off" Mode="" Description="off saves video memory; auto, mtp, dflash2" Type="Variable" Display="advanced" Required="false" Mask="false">off</Config>
+</Container>

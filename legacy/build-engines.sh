@@ -1,0 +1,30 @@
+#!/bin/sh
+# Runs INSIDE nvidia/cuda:12.9.2-devel-ubuntu24.04. Builds the two engine packages for older hardware with the upstream
+# release script, unchanged: Pascal sm_61 cards and x86-64 CPUs with AVX but no AVX2/FMA.
+#   build-engines.sh <upstream source tree> <output folder>
+set -eu
+src=$(CDPATH= cd -- "$1" && pwd -P)
+out=$2
+export DEBIAN_FRONTEND=noninteractive
+apt-get update
+apt-get install -y --no-install-recommends build-essential ca-certificates git libgomp1 libatomic1 python3 python3-pip python3-venv unzip
+python3 -m venv /venv
+/venv/bin/pip install --no-cache-dir -r "$src/terminal/requirements.txt" -r "$src/terminal/requirements-build.txt"
+export PATH=/venv/bin:$PATH PYTHON=/venv/bin/python3
+git config --global --add safe.directory "$src"
+# no GPU driver in a build container: the toolkit's stub lets the built program start for the script's --geometry check
+cp /usr/local/cuda/lib64/stubs/libcuda.so /usr/lib/x86_64-linux-gnu/libcuda.so.1
+
+# The release script says STRATA_PORTABLE=ON (AVX2). Its extra arguments come later on the cmake line, so these win.
+export VARIANT=cuda12 ARCHS=61 BUILD_VISION=0 STRATA_KEEP_SYMBOLS=0
+export STRATA_CMAKE_EXTRA="-DSTRATA_PORTABLE=OFF -DSTRATA_ISA_FLOOR=avx"
+
+BUILD=/tmp/build-main OUT="$out/engine" sh "$src/tools/packaging/build_cuda_linux.sh"
+# Qwen4-35B-A3B runs on its own engine shape
+SHAPE=q4_lite BUILD=/tmp/build-q4 OUT="$out/q4_lite" sh "$src/tools/packaging/build_cuda_linux.sh"
+
+# the floor must really be in both builds (a later upstream change could override it)
+for b in /tmp/build-main /tmp/build-q4; do
+  grep -q '^STRATA_ISA_FLOOR:.*=avx$' "$b/CMakeCache.txt" || { echo "STRATA_ISA_FLOOR=avx is not set in $b" >&2; exit 1; }
+  grep -q '^STRATA_PORTABLE:.*=OFF$' "$b/CMakeCache.txt" || { echo "STRATA_PORTABLE is not OFF in $b" >&2; exit 1; }
+done
