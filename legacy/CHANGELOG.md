@@ -7,6 +7,7 @@ The template shows the same list; its `<Date>` is the date of the newest entry.
 ### New
 
 - Field "Strata legacy profile": pick a tested combination; first one is pascal-5gb-ornith
+- Console commands listed in the template description
 
 ## 0.2.46-legacy.3 (2026-12-30)
 ### New

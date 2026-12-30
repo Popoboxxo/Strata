@@ -93,6 +93,17 @@ This lists the models. To delete one, append its name and `--force`: `strata-cle
 first, because without a running model nothing tells which one is in use. Change the path if your data folder is
 elsewhere.
 
+## Other commands
+
+In the container console:
+
+| Command | Does |
+|---|---|
+| `strata launch --status` | whether the server is running, and with what |
+| `strata launch --show-key --preset docker` | shows the API key |
+| `strata logs --follow` | follows the engine log (stop with Ctrl+C) |
+| `cat /data/diagnosis.txt` | last system report and the cause of a failed start |
+
 ## Updates and going back
 
 Unraid shows "update ready" when there is a new `latest-legacy`. Every publish also gets a GitHub release and a fixed

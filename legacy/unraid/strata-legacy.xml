@@ -35,7 +35,13 @@ CLEANING UP (container icon, Console)
 strata-clean            list downloaded models, deletes nothing
 strata-clean NAME       delete one model (asks first)
 strata-clean --unused   delete all but the one in use (asks for each)
-Settings, API key and logs stay. A deleted model is downloaded again when you choose it.</Overview>
+Settings, API key and logs stay. A deleted model is downloaded again when you choose it.
+
+OTHER COMMANDS (container icon, Console)
+strata launch --status                    is the server running, and with what
+strata launch --show-key --preset docker  show the API key
+strata logs --follow                      follow the engine log (stop with Ctrl+C)
+cat /data/diagnosis.txt                   last system report and cause of a failed start</Overview>
   <Category>AI:</Category>
   <Beta>true</Beta>
   <Requires>Nvidia Driver plugin with driver 575.51 or newer, an NVIDIA Pascal card and a CPU with AVX.</Requires>
@@ -44,6 +50,7 @@ Settings, API key and logs stay. A deleted model is downloaded again when you ch
   <Changes>### 0.2.46-legacy.4 (2026-12-30)
 **New**
 - Field &quot;Strata legacy profile&quot;: pick a tested combination; first one is pascal-5gb-ornith
+- Console commands listed in the description
 
 ### 0.2.46-legacy.3 (2026-12-30)
 **New**
