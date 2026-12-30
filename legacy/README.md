@@ -99,13 +99,14 @@ saved in `diagnosis.txt` in the data folder (without the API key).
 
 ## How it is built
 
-`.github/workflows/legacy-image.yml` runs daily. When upstream Strata has a new release, it builds it:
+A release happens only on request: run `.github/workflows/legacy-image.yml` by hand on `main` with **release** ticked.
+Pushes and merges publish nothing. The workflow:
 
 1. `check.py`: every model in the dropdown must still exist in that release.
 2. `build-engines.sh`: upstream's packaging scripts, CUDA 12.9, sm_61 only, AVX as the CPU floor, no GPU picture reader.
 3. Upstream's `tools/docker/build.sh`, then `Dockerfile` on top (`entrypoint.sh`, diagnosis, `strata-clean`).
 4. `smoke.Dockerfile`: all four engines start on an emulated Ivy Bridge CPU.
-5. Push to `ghcr.io/popoboxxo/strata` and create the release.
+5. Only on request: push to `ghcr.io/popoboxxo/strata` and create the release.
 
 No upstream file is changed, so syncing the fork causes no conflicts. If upstream changes its build scripts so that the
 build no longer fits, the workflow fails and the old image stays.
@@ -115,4 +116,3 @@ For maintainers:
 - When the check prints "upstream sizes not offered", add them to `MODEL_CHOICE` in the template.
 - The Community Applications repository is a copy. After changing the template, run `sh legacy/ca-repo.sh <folder>`
   and push the result to `Popoboxxo/unraid-templates`.
-- GitHub turns off schedules in public repositories after 60 days without activity; turn the workflow on again then.
