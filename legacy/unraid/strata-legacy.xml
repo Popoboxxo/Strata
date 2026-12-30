@@ -18,11 +18,12 @@ Strata LLM server (OpenAI and Anthropic compatible API) for a Pascal card (sm_61
   <Date>2026-12-30</Date>
   <Changes>### 2026-12-30
 - First public version of the template. Experimental: use at your own risk.
+- Host port is 8083 by default (8080 is often taken).
 - Context starts at 16k: 32k does not fit a 5 GB card.</Changes>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/Popoboxxo/Strata/main/legacy/unraid/strata-legacy.xml</TemplateURL>
   <ExtraParams>--runtime=nvidia --ulimit memlock=-1:-1 --shm-size=2g --stop-timeout=120</ExtraParams>
-  <Config Name="API port" Target="8080" Default="8080" Mode="tcp" Description="Host port of the API and the web page" Type="Port" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="API port" Target="8080" Default="8083" Mode="tcp" Description="Host port of the API and the web page" Type="Port" Display="always" Required="true" Mask="false">8083</Config>
   <Config Name="Data folder" Target="/data" Default="/mnt/user/appdata/strata" Mode="rw" Description="Model files, presets, key, logs. Keep it on an SSD pool (a share with the pool as primary storage, or the /mnt/(pool name)/appdata/strata path), never on the array." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/strata</Config>
   <Config Name="API key" Target="API_KEY" Default="" Mode="" Description="Key the clients must send, 16 characters or more (openssl rand -hex 24)" Type="Variable" Display="always" Required="true" Mask="true"></Config>
   <Config Name="GPU UUID" Target="NVIDIA_VISIBLE_DEVICES" Default="all" Mode="" Description="all, or the card's UUID (GPU-...) from the Nvidia Driver plugin page. Several cards: UUIDs separated by commas." Type="Variable" Display="always" Required="true" Mask="false">all</Config>
