@@ -68,6 +68,18 @@ Der erste Start lädt das Modell: im Log des Containers verfolgen.
 
 Updates: Unraid zeigt „update ready“, sobald ein neues `latest-legacy` da ist.
 
+## Modelle aufräumen
+
+Container-Icon → **Console**:
+
+| Befehl | macht |
+|---|---|
+| `strata-clean` | zeigt alle Modelle mit Größe und welches läuft, löscht nichts |
+| `strata-clean NAME` | löscht dieses Modell (fragt nach) |
+| `strata-clean --unused` | löscht alle außer dem laufenden (fragt je Modell) |
+
+Einstellungen, API-Key und Logs bleiben. Ein gelöschtes Modell wird beim nächsten Auswählen neu geladen.
+
 ## Wenn es nicht läuft
 
 Im Container-Log steht vor jedem Start ein Systembericht und nach einem Fehlstart die vermutete Ursache. Beides liegt

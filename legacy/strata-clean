@@ -1,0 +1,62 @@
+#!/bin/sh
+# Lists and deletes downloaded models. Settings, API key and logs are never touched.
+#   strata-clean              list them, delete nothing
+#   strata-clean NAME         delete this one
+#   strata-clean --unused     delete all but the one in use
+# --yes: do not ask. --force: delete although no model is running (then nobody knows which one is in use).
+ROOT=${STRATA_DATA:-/data}/Strata-data
+PROC=${PROC_DIR:-/proc}
+yes=""; force=""; unused=""; name=""
+for a in "$@"; do
+  case "$a" in
+    --yes) yes=1 ;; --force) force=1 ;; --unused) unused=1 ;;
+    -*) sed -n '2,6s/^# //p' "$0"; exit 2 ;;
+    *) [ -z "$name" ] || { echo "One name at a time." >&2; exit 2; }; name=$a ;;
+  esac
+done
+
+# what is in use: every running command line, and the run configs (*.json) they name
+cmds=$(cat "$PROC"/[0-9]*/cmdline 2>/dev/null | tr '\0' '\n')
+used=$(printf '%s\n' "$cmds"; printf '%s\n' "$cmds" | grep '\.json$' | while IFS= read -r f; do [ -f "$f" ] && cat "$f"; done)
+in_use() {
+  e=$(printf '%s' "$1" | sed 's/[.[\*^$()+?{|]/\\&/g')
+  printf '%s' "$used" | grep -qiE "models/$e(/|\"|\$)"
+}
+running=""; for d in "$ROOT"/models/*; do [ -e "$d" ] && in_use "${d##*/}" && running=1; done
+
+if [ -z "$name$unused" ]; then
+  [ -d "$ROOT/models" ] || { echo "No models in $ROOT/models."; exit 0; }
+  for d in "$ROOT"/models/*; do
+    [ -e "$d" ] || continue
+    mark=""; in_use "${d##*/}" && mark="   <- in use"
+    printf '%8s  %s%s\n' "$(du -sh "$d" | cut -f1)" "${d##*/}" "$mark"
+  done
+  [ -n "$running" ] || echo "No model is running right now, so none is marked as in use."
+  echo "Delete one: strata-clean NAME    all unused: strata-clean --unused"
+  exit 0
+fi
+
+[ -n "$running$force" ] || { echo "No model is running (still starting or downloading?). Try again when Strata is serving, or add --force." >&2; exit 1; }
+[ -z "$unused" ] || [ -n "$running" ] || { echo "--unused needs a running model, otherwise it would delete everything." >&2; exit 1; }
+
+remove() {
+  if [ -z "$yes" ]; then
+    printf 'Delete %s (%s)? [y/N] ' "$1" "$(du -sh "$ROOT/models/$1" | cut -f1)"
+    read -r answer || answer=""
+    case "$answer" in y | Y | yes) ;; *) echo "kept $1"; return ;; esac
+  fi
+  lower=$(printf '%s' "$1" | tr 'A-Z' 'a-z')
+  rm -rf -- "$ROOT/models/$1" "$ROOT/packs/$1" "$ROOT/packs/$lower" && echo "deleted $1"
+}
+
+if [ -n "$name" ]; then
+  case "$name" in */* | . | ..) echo "Give the name as the list shows it." >&2; exit 2 ;; esac
+  [ -e "$ROOT/models/$name" ] || { echo "No model '$name'. Run strata-clean for the list." >&2; exit 1; }
+  in_use "$name" && { echo "'$name' is in use. Choose another model in the template first." >&2; exit 1; }
+  remove "$name"
+else
+  for d in "$ROOT"/models/*; do
+    [ -e "$d" ] || continue
+    in_use "${d##*/}" || remove "${d##*/}"
+  done
+fi

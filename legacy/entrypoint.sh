@@ -1,6 +1,7 @@
 #!/bin/sh
 # Unraid has one dropdown per variable: MODEL_CHOICE=family/size becomes the FAMILY and MODEL that upstream's entry point reads.
 echo "[!] Experimental, unofficial Strata build for old hardware. Use at your own risk." >&2
+[ "${KV:-}" = default ] && unset KV                       # the dropdown needs a word for "leave it to the engine"
 case "${MODEL_CHOICE:-}" in
   "" | custom) ;;                                  # FAMILY and MODEL as given
   auto) unset FAMILY MODEL ;;

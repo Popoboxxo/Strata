@@ -9,6 +9,8 @@ Image versions are automatic: every publish creates the release `v<upstream>-leg
 - Context starts at 16k (8k and 21504 added): 32k did not fit a 5 GB card.
 - Diagnosis in the log and in `diagnosis.txt`: system report before the start, cause and engine log after a failure.
 - Default host port is 8083 (8080 is often taken); inside the container it stays 8080.
+- Field `Conversation memory` (KV): a smaller format fits a longer context.
+- `strata-clean` in the container console lists and deletes downloaded models.
 - Template name is `strata-legacy`.
 - Every publish gets a GitHub release and a fixed image tag.
 - One dropdown for model and quantization; engines for Qwen, Qwen4, NemoChonk and DeepSeek.
