@@ -4,6 +4,17 @@ DATA=${STRATA_DATA:-/data}
 REPORT=$DATA/diagnosis.txt
 ENGINE_LOG=$DATA/state/strata/launch/${PRESET:-docker}.engine.log
 
+# one line per engine: "name version [version...]"; two versions mean that one was downloaded next to the image's
+engines() {
+  c=${STRATA_COMPONENTS_DIR:-/opt/strata/components}
+  for e in "$c"/engine "$c"/shapes/*/engine; do
+    [ -d "$e" ] || continue
+    n=${e%/engine}; n=${n##*/}; [ "$e" = "$c/engine" ] && n=main
+    v=""; for x in "$e"/*/; do [ -d "$x" ] || continue; x=${x%/}; x=${x##*/}; v="$v ${x%%-*}"; done
+    echo "$n$v"
+  done
+}
+
 report() {
   echo "===== Strata diagnosis: start ====="
   echo "Image:    ${STRATA_IMAGE_VERSION:-unknown} (experimental, unofficial, use at your own risk)"
@@ -12,6 +23,7 @@ report() {
   flags=" $(grep -m1 '^flags' /proc/cpuinfo 2>/dev/null) "
   cpu=""; for f in avx avx2 fma f16c; do case "$flags" in *" $f "*) cpu="$cpu $f=yes" ;; *) cpu="$cpu $f=no" ;; esac; done
   echo "CPU:     $cpu"
+  echo "Engines:  $(engines | paste -sd ';' - | sed 's/;/; /g')"
   echo "RAM:      $(awk '/^MemTotal/{t=$2} /^MemAvailable/{a=$2} END{printf "%.0f GiB, %.0f GiB available", t/1048576, a/1048576}' /proc/meminfo)"
   gpu=$(nvidia-smi --query-gpu=name,driver_version,memory.total,memory.free --format=csv,noheader 2>/dev/null) || gpu=""
   echo "GPU:      ${gpu:-NOT VISIBLE: check the GPU UUID field and that the Nvidia Driver plugin is installed}"
@@ -32,7 +44,10 @@ diagnose() {
   out=""; [ -s "${2:-}" ] && out=$(tail -n 25 "$2" | hide)
   all=$(printf '%s\n%s\n' "$out" "$tail")
   fits=$(printf '%s' "$all" | sed -n 's/.*(\([0-9][0-9]*\) tokens fit here).*/\1/p' | tail -n 1)
-  if [ -n "$fits" ]; then
+  if engines | awk 'NF>2{f=1} END{exit !f}'; then
+    echo "Cause:    a downloaded engine replaced the one of the image and does not run on this hardware."
+    echo "          Add the variable STRATA_UPDATE_FEED = /nonexistent and apply the container."
+  elif [ -n "$fits" ]; then
     echo "Cause:    the context is too long for the video memory. Set Context to $fits or less."
   elif printf '%s' "$all" | grep -qiE 'not enough device memory|out of memory|no VRAM'; then
     echo "Cause:    not enough memory. Use a shorter Context, Drafting off, Pictures off, Parallel 1, or a smaller model."
@@ -45,6 +60,7 @@ diagnose() {
   else
     echo "Cause:    not recognised. The last lines below and above say more."
   fi
+  echo "--- engines ---"; engines
   if [ -n "$out" ]; then echo "--- last lines of the start ---"; printf '%s\n' "$out"; fi
   if [ -n "$log" ]; then echo "--- last lines of $log ---"; printf '%s\n' "$tail" | hide; fi
   echo "Report saved in $REPORT"

@@ -41,7 +41,8 @@ def start(body):
         log = Path(d, "state/strata/launch/docker.engine.log"); log.parent.mkdir(parents=True)
         log.write_text("(99 tokens fit here).\n"); os.utime(log, (0, 0))
         fake = Path(d, "up.sh"); fake.write_text("#!/bin/sh\n" + body.replace("LOG", str(log))); fake.chmod(0o755)
-        env = {"PATH": os.environ["PATH"], "STRATA_DATA": d, "UPSTREAM_ENTRYPOINT": str(fake), "API_KEY": "secret-key"}
+        env = {"PATH": os.environ["PATH"], "STRATA_DATA": d, "UPSTREAM_ENTRYPOINT": str(fake), "API_KEY": "secret-key",
+               "STRATA_COMPONENTS_DIR": os.environ.get("STRATA_COMPONENTS_DIR", d)}
         p = subprocess.run(["sh", str(here / "entrypoint.sh"), "run"], env=env, capture_output=True, text=True, timeout=60)
         assert "secret-key" not in Path(d, "diagnosis.txt").read_text()     # the live log is upstream's own output
         return p.returncode, p.stdout
@@ -55,6 +56,16 @@ report = out.split("the start failed")[1]
 assert rc == 6 and "the disk said no" in report and "secret-key" not in report and "abcdefghijklmnop" not in report, out
 rc, out = start('(sleep 30 &) ; echo "No space left"; exit 1')          # a process left behind must not hang the report
 assert rc == 1 and "disk is full" in out, out
+with tempfile.TemporaryDirectory() as comp:
+    for d in ("engine/0.1.98-linux", "shapes/q4_lite/engine/0.1.98-linux"):
+        Path(comp, d).mkdir(parents=True)
+    os.environ["STRATA_COMPONENTS_DIR"] = comp
+    rc, out = start("exit 132")
+    assert "Engines:  main 0.1.98; q4_lite 0.1.98" in out and "does not have" in out, out
+    Path(comp, "shapes/q4_lite/engine/0.1.99-linux").mkdir()
+    rc, out = start("exit 6")
+    assert "q4_lite 0.1.98 0.1.99" in out and "STRATA_UPDATE_FEED" in out, out
+    del os.environ["STRATA_COMPONENTS_DIR"]
 rc, out = start("exit 0")
 assert rc == 0 and "failed" not in out, out
 rc, out = start("trap 'echo stopped; exit 0' TERM; kill -TERM $PPID; sleep 1 & wait; sleep 1")

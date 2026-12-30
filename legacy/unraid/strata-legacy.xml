@@ -52,6 +52,7 @@ cat /data/diagnosis.txt                   last system report and cause of a fail
 - Field &quot;Strata legacy profile&quot;: pick a tested combination; first one is pascal-5gb-ornith
 - Console commands listed in the description
 - A failed start now also shows the last lines of the start itself
+- The report lists the engine versions and recognises a downloaded engine
 
 **Changed**
 - Tested settings updated: 32k and 48k with int8
