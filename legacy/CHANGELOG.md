@@ -15,6 +15,10 @@ The template shows the same list; its `<Date>` is the date of the newest entry.
 - Tested settings updated: 32k and 48k with `int8`
 - The support link leads to the issues page
 
+### Fixed
+
+- Setting up a model no longer downloads a newer engine from upstream, which does not run on this hardware
+
 ## 0.2.46-legacy.3 (2026-12-30)
 ### New
 

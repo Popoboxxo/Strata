@@ -57,6 +57,9 @@ cat /data/diagnosis.txt                   last system report and cause of a fail
 - Tested settings updated: 32k and 48k with int8
 - Support link leads to the issues page
 
+**Fixed**
+- Setting up a model no longer downloads an engine that does not run on this hardware
+
 ### 0.2.46-legacy.3 (2026-12-30)
 **New**
 - Field &quot;Conversation memory&quot;: smaller formats fit a longer context
