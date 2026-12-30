@@ -1,7 +1,7 @@
 # Strata für ältere Hardware (Unraid)
 
-> **Experimentell und inoffiziell. Nutzung auf eigene Gefahr.** Keine Gewähr, kein zugesagter Support, auf echter
-> Pascal-Hardware noch nicht getestet. Kein Angebot der Strata-Autoren. Änderungen: [CHANGELOG.md](CHANGELOG.md).
+> **Experimentell und inoffiziell. Nutzung auf eigene Gefahr.** Keine Gewähr, kein zugesagter Support, nur auf einem System
+> getestet (Pascal mit 5 GB, `ornith/Q4_K_M`, Context 16k); alle anderen Modelle sind ungetestet. Kein Angebot der Strata-Autoren. Änderungen: [CHANGELOG.md](CHANGELOG.md).
 
 Image für NVIDIA-Pascal-Karten (sm_61) und x86-64-CPUs mit AVX, aber ohne AVX2/FMA. Experimentell und langsam.
 Mit einem Modell wurde noch nichts gemessen.

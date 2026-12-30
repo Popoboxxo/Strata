@@ -8,7 +8,7 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/Popoboxxo/Strata</Support>
   <Project>https://github.com/Niko1221/Strata</Project>
-  <Overview>EXPERIMENTAL, UNOFFICIAL BUILD. USE AT YOUR OWN RISK: no warranty, no support promise, never run on real Pascal hardware by the maintainer. Not affiliated with or endorsed by the Strata authors.
+  <Overview>EXPERIMENTAL, UNOFFICIAL BUILD. USE AT YOUR OWN RISK: no warranty, no support promise, tested on a single system only (5 GB Pascal card, ornith Q4_K_M, context 16k); other models are untested. Not affiliated with or endorsed by the Strata authors.
 
 Strata LLM server (OpenAI and Anthropic compatible API) for a Pascal card (sm_61) and a CPU with AVX but without AVX2. Experimental and slow. The first start downloads the chosen model (20 to 250 GB). Needs the Nvidia Driver plugin, driver 575.51 or newer.</Overview>
   <Category>AI:</Category>
