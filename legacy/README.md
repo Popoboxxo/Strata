@@ -46,6 +46,17 @@ longer context; this is calculated from the engine's figures and not measured ye
 A field added in a newer template does not appear in an existing container. Add it by hand (**Add another Path, Port,
 Variable**; for conversation memory: variable `KV`), or add the container again from the template.
 
+## Profiles
+
+The field **Strata legacy profile** (variable `STRATA_LEGACY_PROFILE`) picks a combination that was started and measured
+on real hardware. It replaces Model, Context, Conversation memory, Drafting, Pictures and Parallel, and ignores "Own
+model files"; the log lists what it replaced. With `none` or empty, nothing is replaced. API key, port, data folder and
+GPU are always yours.
+
+| Profile | Settings | Measured on |
+|---|---|---|
+| `pascal-5gb-ornith` | `ornith/Q4_K_M`, context 32k, `int8`, no drafting, no pictures, 1 request | 5 GB Pascal card, 120 GB RAM, CPU without AVX2: about 21 tokens/s, a 23,500-token prompt read in about 2 minutes |
+
 ## Models
 
 | Engine in the image | Families |

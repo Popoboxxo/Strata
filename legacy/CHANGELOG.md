@@ -3,6 +3,11 @@
 Newest first. Every publish creates the release `v<strata version>-legacy.N` and the image tag `<strata version>-legacy.N`.
 The template shows the same list; its `<Date>` is the date of the newest entry.
 
+## 0.2.46-legacy.4 (2026-12-30)
+### New
+
+- Field "Strata legacy profile": pick a tested combination; first one is pascal-5gb-ornith
+
 ## 0.2.46-legacy.3 (2026-12-30)
 ### New
 

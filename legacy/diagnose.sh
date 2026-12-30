@@ -7,6 +7,7 @@ ENGINE_LOG=$DATA/state/strata/launch/${PRESET:-docker}.engine.log
 report() {
   echo "===== Strata diagnosis: start ====="
   echo "Image:    ${STRATA_IMAGE_VERSION:-unknown} (experimental, unofficial, use at your own risk)"
+  echo "Profile:  ${STRATA_LEGACY_PROFILE:-none}"
   echo "Settings: model=${MODEL_CHOICE:-${FAMILY:-}/${MODEL:-}} context=${CONTEXT:-default} drafting=${DRAFTING:-default} pictures=${VISION:-default} parallel=${PARALLEL:-default} kv=${KV:-default}"
   flags=" $(grep -m1 '^flags' /proc/cpuinfo 2>/dev/null) "
   cpu=""; for f in avx avx2 fma f16c; do case "$flags" in *" $f "*) cpu="$cpu $f=yes" ;; *) cpu="$cpu $f=no" ;; esac; done
