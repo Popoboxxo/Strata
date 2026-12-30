@@ -31,7 +31,9 @@ for c in choices:
     if "/" in c:
         assert split(c) == tuple(c.split("/", 1)), c
 assert root.findtext("Beta") == "true" and "OWN RISK" in root.findtext("Overview"), "template lost its warning"
-newest = next(l[3:].strip() for l in (here / "CHANGELOG.md").read_text().splitlines() if l.startswith("## "))
+newest = next(l for l in (here / "CHANGELOG.md").read_text().splitlines() if l.startswith("## "))
+newest = newest.partition("(")[2].rstrip(")")
+assert newest in root.findtext("Changes").splitlines()[0], "template Changes does not start with the newest entry"
 assert root.findtext("Date") == newest, f"template Date {root.findtext('Date')} != CHANGELOG {newest}"
 # the diagnosis: hint and exit code after a failed start, nothing after a good one, an old log is ignored
 def start(body):
@@ -52,6 +54,25 @@ rc, out = start("exit 0")
 assert rc == 0 and "failed" not in out, out
 rc, out = start("trap 'echo stopped; exit 0' TERM; kill -TERM $PPID; sleep 1 & wait; sleep 1")
 assert "stopped" in out and "failed" not in out, (rc, out)
+
+# profiles: only template choices, none and empty replace nothing, an unknown name stops the start
+def profile(name, **fields):
+    env = {"PATH": os.environ["PATH"], "STRATA_LEGACY_PROFILE": name, "UPSTREAM_ENTRYPOINT": "env", **fields}
+    p = subprocess.run(["sh", str(here / "entrypoint.sh")], env=env, capture_output=True, text=True)
+    return p.returncode, dict(l.split("=", 1) for l in p.stdout.splitlines() if "=" in l and not l.startswith("["))
+
+mine = {"MODEL_CHOICE": "qwen36/Q8_0", "CONTEXT": "8k", "MODEL_PATH": "/data/x"}
+for name in ("", "none"):
+    rc, got = profile(name, **mine)
+    assert rc == 0 and got["CONTEXT"] == "8k" and got["MODEL"] == "Q8_0" and got["MODEL_PATH"] == "/data/x", name
+fields = {c.get("Target"): c.get("Default").split("|") for c in root.iter("Config")}
+for name in fields["STRATA_LEGACY_PROFILE"][1:]:
+    rc, got = profile(name, **mine)
+    assert rc == 0 and "MODEL_PATH" not in got, name
+    assert f'{got["FAMILY"]}/{got["MODEL"]}' in choices, name
+    for key in ("CONTEXT", "KV", "DRAFTING", "VISION", "PARALLEL"):
+        assert got[key] in fields[key], (name, key, got.get(key))
+assert profile("nope")[0] == 2
 
 # strata-clean: lists without deleting, keeps what a running command line or its config names, deletes the rest
 with tempfile.TemporaryDirectory() as d:
