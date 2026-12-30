@@ -90,6 +90,14 @@ for name in fields["STRATA_LEGACY_PROFILE"][1:]:
         assert got[key] in fields[key], (name, key, got.get(key))
 assert profile("nope")[0] == 2
 
+# the TrueNAS compose file offers nothing the template does not
+import re
+compose = (here / "truenas" / "compose.yaml").read_text()
+for key in ("MODEL_CHOICE", "CONTEXT", "KV", "DRAFTING", "VISION", "PARALLEL"):
+    value = re.search(rf'^      {key}: "([^"]*)"', compose, re.M).group(1)
+    allowed = next(c for c in root.iter("Config") if c.get("Target") == key).get("Default").split("|")
+    assert value in allowed, f"compose.yaml {key}={value} is not a template choice"
+
 # strata-clean: lists without deleting, keeps what a running command line or its config names, deletes the rest
 with tempfile.TemporaryDirectory() as d:
     for f in ("models/Run.A-Q4/w", "models/cfg-only/w", "models/Old-Q8/w", "packs/old-q8/t", "packs/run.a-q4/t"):

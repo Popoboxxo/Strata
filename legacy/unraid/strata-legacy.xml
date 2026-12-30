@@ -10,7 +10,7 @@
   <Project>https://github.com/Niko1221/Strata</Project>
   <Overview>EXPERIMENTAL, UNOFFICIAL BUILD. USE AT YOUR OWN RISK: no warranty, no support promise. Not affiliated with or endorsed by the Strata authors.
 
-Strata is a local LLM server with an OpenAI and Anthropic compatible API and a web page. This image is built for older hardware: NVIDIA Pascal cards (sm_61) and CPUs with AVX but without AVX2.
+Strata is a local LLM server with an OpenAI and Anthropic compatible API and a web page. This image is built for older hardware: CPUs with AVX but without AVX2, with NVIDIA cards from Pascal (sm_61) up.
 
 WHAT YOU NEED
 - Nvidia Driver plugin, driver 575.51 or newer
@@ -44,11 +44,13 @@ strata logs --follow                      follow the engine log (stop with Ctrl+
 cat /data/diagnosis.txt                   last system report and cause of a failed start</Overview>
   <Category>AI:</Category>
   <Beta>true</Beta>
-  <Requires>Nvidia Driver plugin with driver 575.51 or newer, an NVIDIA Pascal card and a CPU with AVX.</Requires>
+  <Requires>Nvidia Driver plugin with driver 575.51 or newer, an NVIDIA card from Pascal up and a CPU with AVX.</Requires>
   <Icon>https://raw.githubusercontent.com/Popoboxxo/Strata/main/legacy/unraid/icon.png</Icon>
   <Date>2026-12-30</Date>
   <Changes>### 0.2.46-legacy.4 (2026-12-30)
 **New**
+- One image for NVIDIA cards from Pascal up (before: Pascal only)
+- Compose file for TrueNAS
 - Field &quot;Strata legacy profile&quot;: pick a tested combination; first one is pascal-5gb-ornith
 - Console commands listed in the description
 - A failed start now also shows the last lines of the start itself

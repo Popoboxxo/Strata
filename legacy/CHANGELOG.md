@@ -6,6 +6,8 @@ The template shows the same list; its `<Date>` is the date of the newest entry.
 ## 0.2.46-legacy.4 (2026-12-30)
 ### New
 
+- One image for NVIDIA cards from Pascal (sm_61) to Blackwell; before it ran on Pascal only
+- Compose file for TrueNAS (`truenas/compose.yaml`)
 - Field "Strata legacy profile": pick a tested combination; first one is pascal-5gb-ornith
 - Console commands listed in the template description
 - A failed start now also shows the last lines of the start itself (the API key is masked)
