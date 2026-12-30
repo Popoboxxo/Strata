@@ -2,6 +2,7 @@
 ARG IMAGE
 FROM ${IMAGE}
 COPY entrypoint.sh /opt/strata/unraid-entrypoint.sh
+COPY diagnose.sh /opt/strata/diagnose.sh
 RUN chmod 0755 /opt/strata/unraid-entrypoint.sh
 ENTRYPOINT ["/usr/bin/tini", "--", "/opt/strata/unraid-entrypoint.sh"]
 CMD ["run"]
