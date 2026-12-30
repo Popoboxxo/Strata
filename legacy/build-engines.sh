@@ -15,6 +15,11 @@ git config --global --add safe.directory "$src"
 # no GPU driver in a build container: the toolkit's stub lets the built program start for the script's --geometry check
 cp /usr/local/cuda/lib64/stubs/libcuda.so /usr/lib/x86_64-linux-gnu/libcuda.so.1
 
+# Upstream 0.2.47 calls __nanosleep in one NemoChonk barrier; sm_6x has no such instruction, there the loop just spins.
+# Only this build copy is changed, and nothing changes for sm_70 and newer.
+sed -i 's|while (\*vp < target) { __nanosleep(32); }|while (*vp < target) {\n#if __CUDA_ARCH__ >= 700\n            __nanosleep(32);\n#endif\n        }|' \
+  "$src/engine/src/nemochonk/ncx/ncx_dsa_prefill.cuh"
+
 # The release script says STRATA_PORTABLE=ON (AVX2). Its extra arguments come later on the cmake line, so these win.
 export VARIANT=cuda12 ARCHS=61 BUILD_VISION=0 STRATA_KEEP_SYMBOLS=0
 # The RPATH flags: the packager refuses a program that looks for libraries in a folder of the build machine.
