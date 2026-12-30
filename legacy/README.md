@@ -1,7 +1,7 @@
 # Strata for older hardware (Unraid)
 
 > **Experimental and unofficial. Use at your own risk.** No warranty and no support promise. Tested on one system only
-> (5 GB Pascal card, `ornith/Q4_K_M`, context 16k); every other model is untested. Not affiliated with the Strata
+> (5 GB Pascal card, `ornith/Q4_K_M`); every other model is untested. Not affiliated with the Strata
 > authors. Changes: [CHANGELOG.md](CHANGELOG.md).
 
 A Docker image and Unraid template of [Strata](https://github.com/Niko1221/Strata) for NVIDIA Pascal cards (sm_61) and
@@ -40,8 +40,17 @@ The default host port is 8083.
 | Context | How much text the model keeps in mind, in tokens. Longer needs more video memory. |
 | Conversation memory | How precisely that text is stored on the card: `default` (most exact), `fp16`, `int8`, `q4_0`. Each step needs less memory; `q4_0` loses accuracy on long texts. |
 
-On the tested 5 GB card `16k` fits with the default memory format and `32k` does not. The smaller formats should fit a
-longer context; this is calculated from the engine's figures and not measured yet.
+On the tested 5 GB card `16k` fits with the default memory format and `32k` does not. With `int8`, `32k` and `48k` fit.
+Measured with `ornith/Q4_K_M` and `int8` (one system, 120 GB RAM, CPU without AVX2):
+
+| Prompt | Time to read it | Answer speed afterwards |
+|---|---|---|
+| short chat | under 1 s | about 21 tokens/s |
+| 11,600 tokens | 54 s | 10 tokens/s |
+| 23,500 tokens | 2 min | 7 tokens/s |
+| 45,800 tokens | 9 min | 4.5 tokens/s |
+
+A follow-up question on the same text starts within a second.
 
 A field added in a newer template does not appear in an existing container. Add it by hand (**Add another Path, Port,
 Variable**; for conversation memory: variable `KV`), or add the container again from the template.
@@ -110,6 +119,8 @@ Unraid shows "update ready" when there is a new `latest-legacy`. Every publish a
 image tag, `<strata version>-legacy.N`. To go back, put that tag instead of `latest-legacy` in the "Repository" field.
 
 ## When it does not work
+
+Problems and questions: [GitHub issues](https://github.com/Popoboxxo/Strata/issues).
 
 The container log shows a system report before every start and, after a failed one, the likely cause. Both are also
 saved in `diagnosis.txt` in the data folder (without the API key).

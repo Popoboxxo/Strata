@@ -8,6 +8,12 @@ The template shows the same list; its `<Date>` is the date of the newest entry.
 
 - Field "Strata legacy profile": pick a tested combination; first one is pascal-5gb-ornith
 - Console commands listed in the template description
+- A failed start now also shows the last lines of the start itself (the API key is masked)
+
+### Changed
+
+- Tested settings updated: 32k and 48k with `int8`
+- The support link leads to the issues page
 
 ## 0.2.46-legacy.3 (2026-12-30)
 ### New

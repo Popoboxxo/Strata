@@ -43,13 +43,18 @@ def start(body):
         fake = Path(d, "up.sh"); fake.write_text("#!/bin/sh\n" + body.replace("LOG", str(log))); fake.chmod(0o755)
         env = {"PATH": os.environ["PATH"], "STRATA_DATA": d, "UPSTREAM_ENTRYPOINT": str(fake), "API_KEY": "secret-key"}
         p = subprocess.run(["sh", str(here / "entrypoint.sh"), "run"], env=env, capture_output=True, text=True, timeout=60)
-        assert "secret-key" not in p.stdout + Path(d, "diagnosis.txt").read_text()
+        assert "secret-key" not in Path(d, "diagnosis.txt").read_text()     # the live log is upstream's own output
         return p.returncode, p.stdout
 
 rc, out = start("echo 'does not fit (21504 tokens fit here).' >> LOG; exit 6")
 assert rc == 6 and "Set Context to 21504" in out, out
 rc, out = start("exit 6")
 assert rc == 6 and "not recognised" in out and "99" not in out.split("failed")[1], out
+rc, out = start('echo "strata: the disk said no"; echo "API key $API_KEY abcdefghijklmnopqrstuvwxyz012345" >&2; exit 6')
+report = out.split("the start failed")[1]
+assert rc == 6 and "the disk said no" in report and "secret-key" not in report and "abcdefghijklmnop" not in report, out
+rc, out = start('(sleep 30 &) ; echo "No space left"; exit 1')          # a process left behind must not hang the report
+assert rc == 1 and "disk is full" in out, out
 rc, out = start("exit 0")
 assert rc == 0 and "failed" not in out, out
 rc, out = start("trap 'echo stopped; exit 0' TERM; kill -TERM $PPID; sleep 1 & wait; sleep 1")

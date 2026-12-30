@@ -20,26 +20,33 @@ report() {
   echo "==================================="
 }
 
-# $1: exit code. Only an engine log written during this start counts, so an old error is not blamed again.
+# the key must not end up in the report
+hide() { awk '{ k = ENVIRON["API_KEY"]; while (k != "" && (i = index($0, k))) $0 = substr($0, 1, i-1) "***" substr($0, i+length(k)); print }' |
+  sed -E '/[Kk][Ee][Yy]/ s/[A-Za-z0-9_-]{24,}/***/g'; }
+
+# $1: exit code, $2: file with the output of this start. Only an engine log written during this start counts, so an old error is not blamed again.
 diagnose() {
   echo "===== Strata diagnosis: the start failed (code $1) ====="
   log=""; [ -n "$(find "$ENGINE_LOG" -newer "$MARK" 2>/dev/null)" ] && log=$ENGINE_LOG
   tail=""; [ -n "$log" ] && tail=$(tail -n 25 "$log")
-  fits=$(printf '%s' "$tail" | sed -n 's/.*(\([0-9][0-9]*\) tokens fit here).*/\1/p' | tail -n 1)
+  out=""; [ -s "${2:-}" ] && out=$(tail -n 25 "$2" | hide)
+  all=$(printf '%s\n%s\n' "$out" "$tail")
+  fits=$(printf '%s' "$all" | sed -n 's/.*(\([0-9][0-9]*\) tokens fit here).*/\1/p' | tail -n 1)
   if [ -n "$fits" ]; then
     echo "Cause:    the context is too long for the video memory. Set Context to $fits or less."
-  elif printf '%s' "$tail" | grep -qiE 'not enough device memory|out of memory|no VRAM'; then
+  elif printf '%s' "$all" | grep -qiE 'not enough device memory|out of memory|no VRAM'; then
     echo "Cause:    not enough memory. Use a shorter Context, Drafting off, Pictures off, Parallel 1, or a smaller model."
-  elif [ "$1" = 132 ] || printf '%s' "$tail" | grep -qi 'illegal instruction'; then
+  elif [ "$1" = 132 ] || printf '%s' "$all" | grep -qi 'illegal instruction'; then
     echo "Cause:    the engine used a CPU instruction this processor does not have. Please report it with the log."
   elif [ "$1" = 137 ]; then
     echo "Cause:    the process was killed, usually because the RAM ran out."
-  elif printf '%s' "$tail" | grep -qi 'no space left'; then
+  elif printf '%s' "$all" | grep -qi 'no space left'; then
     echo "Cause:    the disk is full. Free space in the data folder."
   else
     echo "Cause:    not recognised. The last lines below and above say more."
   fi
-  if [ -n "$log" ]; then echo "--- last lines of $log ---"; printf '%s\n' "$tail"; fi
+  if [ -n "$out" ]; then echo "--- last lines of the start ---"; printf '%s\n' "$out"; fi
+  if [ -n "$log" ]; then echo "--- last lines of $log ---"; printf '%s\n' "$tail" | hide; fi
   echo "Report saved in $REPORT"
   echo "======================================================"
 }
