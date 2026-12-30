@@ -70,6 +70,9 @@ Updates: Unraid zeigt „update ready“, sobald ein neues `latest-legacy` da is
 
 ## Wenn es nicht läuft
 
+Im Container-Log steht vor jedem Start ein Systembericht und nach einem Fehlstart die vermutete Ursache. Beides liegt
+auch in `diagnosis.txt` im Data-Ordner (ohne API-Key).
+
 - `illegal instruction`: eine Stelle nutzt doch AVX2. Log sichern.
 - `not enough device memory`: der Grafikspeicher reicht für diese Einstellung nicht. `Context` klein lassen,
   `Drafting` = `off`, sonst ein kleineres Modell wählen.
