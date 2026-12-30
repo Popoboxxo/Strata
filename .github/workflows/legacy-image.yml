@@ -66,7 +66,7 @@ jobs:
     needs: check
     if: needs.check.outputs.build == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 300   # seven card generations take about 150 minutes
     env:
       IMAGE: ${{ needs.check.outputs.image }}
       VERSION: ${{ needs.check.outputs.version }}
@@ -104,10 +104,10 @@ jobs:
       - name: Start every engine on an emulated Ivy Bridge CPU
         run: docker build --build-arg IMAGE="$IMAGE:$VERSION-legacy" -f legacy/smoke.Dockerfile legacy
       - name: Save the image
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/all-cards-truenas'
         run: docker save "$IMAGE:$VERSION-legacy" | gzip > image.tar.gz
       - uses: actions/upload-artifact@v4
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/all-cards-truenas'
         with:
           name: image
           path: image.tar.gz
@@ -116,7 +116,7 @@ jobs:
 
   push:
     needs: [check, build]
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/all-cards-truenas'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -136,10 +136,17 @@ jobs:
           set -eu
           gunzip -c image.tar.gz | docker load
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$OWNER" --password-stdin
+          # a test branch gets the tag "test" and nothing else: latest-legacy is what the store installs
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            docker tag "$IMAGE:$VERSION-legacy" "$IMAGE:test"
+            docker push "$IMAGE:test"
+            exit 0
+          fi
           docker push "$IMAGE:$VERSION-legacy"
           docker tag "$IMAGE:$VERSION-legacy" "$IMAGE:latest-legacy"
           docker push "$IMAGE:latest-legacy"
       - name: Release and fixed image tag
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
