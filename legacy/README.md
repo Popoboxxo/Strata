@@ -3,19 +3,38 @@
 Image für NVIDIA-Pascal-Karten (sm_61) und x86-64-CPUs mit AVX, aber ohne AVX2/FMA. Experimentell und langsam.
 Mit einem Modell wurde noch nichts gemessen.
 
+## Modelle
+
+Im Template wählst du Modell und Quantisierung in einem Feld (`Familie/Größe`).
+
+| Engine im Image | Familien |
+|---|---|
+| `strata` | Qwen3.8-Flash-Next (`qwen`, `swift`, `coder`, `unsloth`, `gyro`), Qwen3.6 (`qwen36`), `ornith`, `hy4-flash` |
+| `q4_lite` | `qwen4-35b-a3b` |
+| `nemochonk` | `nemochonk` |
+| `dsv41` | `deepseek41` |
+
+Nicht dabei: Ling-3.2-Air (braucht AVX2), Inkling-2-Mini und Muse-Glimmer (brauchen eine Karte ab sm_70), NVFP4.
+
+„Wählbar“ heißt nicht „läuft“: Keines dieser Modelle wurde auf solcher Hardware gestartet. Die kleinsten
+Downloads sind rund 20 GB (`ornith`, `qwen36`, `qwen4-35b-a3b`), die größten über 200 GB (`deepseek41`).
+`auto` überlässt Strata die Wahl, `custom` nimmt die Felder „Custom family“ und „Custom size“.
+
 ## Wie es gebaut wird
 
 `.github/workflows/legacy-image.yml` läuft täglich. Gibt es einen neuen Upstream-Release, baut er ihn:
 
-1. `build-engines.sh`: Upstreams `tools/packaging/build_cuda_linux.sh`, CUDA 12.9, nur sm_61, `STRATA_ISA_FLOOR=avx`,
-   Haupt-Engine und `q4_lite` (Qwen4-35B-A3B), ohne Bilderkennung.
-2. Upstreams `tools/docker/build.sh`.
-3. `smoke.Dockerfile`: beide Engines starten auf einer emulierten Ivy-Bridge-CPU.
-4. Push nach `ghcr.io/popoboxxo/strata:<version>-legacy` und `:latest-legacy`.
+1. `check.py`: Jeder Eintrag des Auswahlfelds muss es im Release noch geben.
+2. `build-engines.sh`: Upstreams Paketierskripte, CUDA 12.9, nur sm_61, AVX als Untergrenze, ohne GPU-Bildleser.
+3. Upstreams `tools/docker/build.sh`, darauf `Dockerfile` mit `entrypoint.sh` (das Auswahlfeld).
+4. `smoke.Dockerfile`: alle vier Engines starten auf einer emulierten Ivy-Bridge-CPU.
+5. Push nach `ghcr.io/popoboxxo/strata:<version>-legacy` und `:latest-legacy`.
 
 Keine Upstream-Datei wird geändert. „Sync fork“ auf GitHub geht deshalb ohne Konflikte, und der Build braucht
 es nicht einmal: er holt den Release direkt von `Niko1221/Strata`. Ändert Upstream die Bauskripte so, dass der
 Build nicht mehr passt, schlägt der Workflow fehl und das alte Image bleibt stehen.
+
+Meldet der Check „upstream sizes not offered“, gibt es neue Modelle: im Template in `MODEL_CHOICE` ergänzen.
 
 ## Einmalig
 
@@ -32,13 +51,20 @@ wget -O /boot/config/plugins/dockerMan/templates-user/my-strata.xml \
   https://raw.githubusercontent.com/Popoboxxo/Strata/main/legacy/unraid/strata-legacy.xml
 ```
 
-Dann Docker, Add Container, Template `strata`, API-Key eintragen, Datenordner auf die SSD legen, Apply.
-Der erste Start lädt das Modell (über 15 GB): im Log des Containers verfolgen.
+Dann Docker, Add Container, Template `strata`:
+
+- **API Key** eintragen.
+- **GPU UUID**: aus der Seite des Nvidia-Driver-Plugins (`GPU-...`), oder `all`.
+- **Data folder** auf einen SSD-Pool, nie aufs Array.
+- **Model and quantization** wählen, Apply.
+
+Der erste Start lädt das Modell: im Log des Containers verfolgen.
 
 Updates: Unraid zeigt „update ready“, sobald ein neues `latest-legacy` da ist.
 
 ## Wenn es nicht läuft
 
 - `illegal instruction`: eine Stelle nutzt doch AVX2. Log sichern.
-- `not enough device memory`: der Grafikspeicher reicht für diese Einstellung nicht. `CONTEXT` klein lassen, `DRAFTING=off`.
-  Sonst ein anderes Modell wählen, z. B. `MODEL=UD-IQ3_XXS`.
+- `not enough device memory`: der Grafikspeicher reicht für diese Einstellung nicht. `Context` klein lassen,
+  `Drafting` = `off`, sonst ein kleineres Modell wählen.
+- Die Warnung „This computer's CPU has no AVX2“ ist bei diesem Image erwartet.

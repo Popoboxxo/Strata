@@ -80,6 +80,8 @@ jobs:
           ref: ${{ needs.check.outputs.ref }}
           path: upstream
           persist-credentials: false
+      - name: Check the template against this upstream version
+        run: python3 legacy/check.py upstream
       - name: Free disk space
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
       - name: Build the engines (CUDA 12, sm_61, AVX floor)
@@ -91,10 +93,12 @@ jobs:
         run: |
           set -eu
           export STRATA_DOCKER_BUILD_OPTS="--label org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY"
-          sh upstream/tools/docker/build.sh --flavor cuda \
-            --engine "$(echo pkg/engine/*/)" --shape-engine "q4_lite:$(echo pkg/q4_lite/*/)" \
-            --version "$VERSION" --tag "$IMAGE:$VERSION-legacy"
-      - name: Start both engines on an emulated Ivy Bridge CPU
+          shapes=""
+          for s in q4_lite nemochonk dsv41; do shapes="$shapes --shape-engine $s:$(echo $PWD/pkg/$s/*/)"; done
+          sh upstream/tools/docker/build.sh --flavor cuda --engine "$(echo $PWD/pkg/engine/*/)" $shapes \
+            --version "$VERSION" --tag strata-upstream
+          docker build $STRATA_DOCKER_BUILD_OPTS --build-arg IMAGE=strata-upstream -t "$IMAGE:$VERSION-legacy" legacy
+      - name: Start every engine on an emulated Ivy Bridge CPU
         run: docker build --build-arg IMAGE="$IMAGE:$VERSION-legacy" -f legacy/smoke.Dockerfile legacy
       - name: Save the image
         if: github.ref == 'refs/heads/main'

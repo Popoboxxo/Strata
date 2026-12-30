@@ -1,0 +1,7 @@
+# Adds the Unraid model dropdown (entrypoint.sh) on top of the image upstream's docker/build.sh made.
+ARG IMAGE
+FROM ${IMAGE}
+COPY entrypoint.sh /opt/strata/unraid-entrypoint.sh
+RUN chmod 0755 /opt/strata/unraid-entrypoint.sh
+ENTRYPOINT ["/usr/bin/tini", "--", "/opt/strata/unraid-entrypoint.sh"]
+CMD ["run"]
