@@ -31,7 +31,9 @@ for c in choices:
     if "/" in c:
         assert split(c) == tuple(c.split("/", 1)), c
 assert root.findtext("Beta") == "true" and "OWN RISK" in root.findtext("Overview"), "template lost its warning"
-newest = next(l[3:].strip() for l in (here / "CHANGELOG.md").read_text().splitlines() if l.startswith("## "))
+newest = next(l for l in (here / "CHANGELOG.md").read_text().splitlines() if l.startswith("## "))
+newest = newest.partition("(")[2].rstrip(")")
+assert newest in root.findtext("Changes").splitlines()[0], "template Changes does not start with the newest entry"
 assert root.findtext("Date") == newest, f"template Date {root.findtext('Date')} != CHANGELOG {newest}"
 # the diagnosis: hint and exit code after a failed start, nothing after a good one, an old log is ignored
 def start(body):

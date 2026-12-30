@@ -1,16 +1,31 @@
-# Changelog (template and legacy image)
+# Changelog
 
-Image versions are automatic: every publish creates the release `v<upstream>-legacy.N` and the image tag
-`<upstream>-legacy.N`. This file records what we changed; the template's `<Date>` is the newest entry.
+Newest first. Every publish creates the release `v<strata version>-legacy.N` and the image tag `<strata version>-legacy.N`.
+The template shows the same list; its `<Date>` is the date of the newest entry.
 
-## 2026-12-30
+## 0.2.46-legacy.3 (2026-12-30)
+### New
 
-- First public version of the template, marked as beta, with warnings.
-- Context starts at 16k because 32k did not fit a 5 GB card. Choices: 8k, 16k, 32k, 48k, 64k, 128k, 256k.
-- Diagnosis in the log and in `diagnosis.txt`: system report before the start, cause and engine log after a failure.
-- Default host port is 8083 (8080 is often taken); inside the container it stays 8080.
-- Field `Conversation memory` (KV): a smaller format fits a longer context.
-- `strata-clean` in the container console lists and deletes downloaded models.
-- Template name is `strata-legacy`.
-- Every publish gets a GitHub release and a fixed image tag.
-- One dropdown for model and quantization; engines for Qwen, Qwen4, NemoChonk and DeepSeek.
+- Field "Conversation memory": smaller formats fit a longer context
+- Console command strata-clean lists and deletes downloaded models
+- Setup, settings and troubleshooting explained in the template
+
+### Changed
+
+- Context choices sorted: 8k to 256k
+
+## 0.2.46-legacy.2 (2026-12-30)
+### New
+
+- Diagnosis in the log and in diagnosis.txt when a start fails
+- Experimental and own-risk warnings
+
+### Changed
+
+- Default port is 8083 (8080 is often taken)
+- Context starts at 16k (32k does not fit a 5 GB card)
+
+## 0.2.46-legacy.1 (2026-12-30)
+### New
+
+- First build for Pascal cards and CPUs without AVX2
