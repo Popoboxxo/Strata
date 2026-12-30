@@ -6,7 +6,7 @@ Image versions are automatic: every publish creates the release `v<upstream>-leg
 ## 2026-12-30
 
 - First public version of the template, marked as beta, with warnings.
-- Context starts at 16k (8k and 21504 added): 32k did not fit a 5 GB card.
+- Context starts at 16k because 32k did not fit a 5 GB card. Choices: 8k, 16k, 32k, 48k, 64k, 128k, 256k.
 - Diagnosis in the log and in `diagnosis.txt`: system report before the start, cause and engine log after a failure.
 - Default host port is 8083 (8080 is often taken); inside the container it stays 8080.
 - Field `Conversation memory` (KV): a smaller format fits a longer context.
