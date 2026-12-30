@@ -53,5 +53,25 @@ assert rc == 0 and "failed" not in out, out
 rc, out = start("trap 'echo stopped; exit 0' TERM; kill -TERM $PPID; sleep 1 & wait; sleep 1")
 assert "stopped" in out and "failed" not in out, (rc, out)
 
+# strata-clean: lists without deleting, keeps what a running command line or its config names, deletes the rest
+with tempfile.TemporaryDirectory() as d:
+    for f in ("models/Run.A-Q4/w", "models/cfg-only/w", "models/Old-Q8/w", "packs/old-q8/t", "packs/run.a-q4/t"):
+        p = Path(d, "Strata-data", f); p.parent.mkdir(parents=True, exist_ok=True); p.write_text("x")
+    cfg = Path(d, "strata-run.json"); cfg.write_text(f'{{"args": ["{d}/Strata-data/models/cfg-only/w"]}}')
+    Path(d, "proc/7").mkdir(parents=True)
+    Path(d, "proc/7/cmdline").write_text("\0".join(["strata", "--native", f"{d}/Strata-data/models/Run.A-Q4/w", str(cfg)]) + "\0")
+    def clean(*args, proc="proc", answer=""):
+        env = {"PATH": os.environ["PATH"], "STRATA_DATA": d, "PROC_DIR": str(Path(d, proc))}
+        return subprocess.run(["sh", str(here / "strata-clean"), *args], env=env, input=answer, capture_output=True, text=True)
+    kept = lambda: sorted(p.name for p in Path(d, "Strata-data/models").iterdir())
+    all3 = ["Old-Q8", "Run.A-Q4", "cfg-only"]
+    assert "in use" in clean().stdout and kept() == all3
+    assert clean("Run.A-Q4", "--yes").returncode == 1 and clean("../..", "--yes").returncode == 2
+    assert clean("--unused", "--yes", proc="none").returncode == 1 and clean("--unused", "--yes", "--force", proc="none").returncode == 1
+    assert clean("Old-Q8", answer="n\n").returncode == 0 and kept() == all3
+    assert clean("--unused", "--yes").returncode == 0 and kept() == ["Run.A-Q4", "cfg-only"]
+    assert not Path(d, "Strata-data/packs/old-q8").exists() and Path(d, "Strata-data/packs/run.a-q4").exists()
+
+assert split("custom") == ("f", "m")
 new = sorted(f"{f}/{m}" for f, ms in tables.items() for m in ms if f"{f}/{m}" not in choices)
 print(f"ok: {len(choices)} choices; upstream sizes not offered: {new or 'none'}")

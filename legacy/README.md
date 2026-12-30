@@ -1,79 +1,118 @@
-# Strata für ältere Hardware (Unraid)
+# Strata for older hardware (Unraid)
 
-> **Experimentell und inoffiziell. Nutzung auf eigene Gefahr.** Keine Gewähr, kein zugesagter Support, nur auf einem System
-> getestet (Pascal mit 5 GB, `ornith/Q4_K_M`, Context 16k); alle anderen Modelle sind ungetestet. Kein Angebot der Strata-Autoren. Änderungen: [CHANGELOG.md](CHANGELOG.md).
+> **Experimental and unofficial. Use at your own risk.** No warranty and no support promise. Tested on one system only
+> (5 GB Pascal card, `ornith/Q4_K_M`, context 16k); every other model is untested. Not affiliated with the Strata
+> authors. Changes: [CHANGELOG.md](CHANGELOG.md).
 
-Image für NVIDIA-Pascal-Karten (sm_61) und x86-64-CPUs mit AVX, aber ohne AVX2/FMA. Experimentell und langsam.
-Mit einem Modell wurde noch nichts gemessen.
+A Docker image and Unraid template of [Strata](https://github.com/Niko1221/Strata) for NVIDIA Pascal cards (sm_61) and
+x86-64 CPUs with AVX but without AVX2/FMA.
 
-## Modelle
+## Requirements
 
-Im Template wählst du Modell und Quantisierung in einem Feld (`Familie/Größe`).
+- Unraid with the **Nvidia Driver** plugin, driver 575.51 or newer
+- Plenty of RAM: on small cards most of the model runs on the CPU
+- An SSD with free space, 20 to more than 200 GB per model
 
-| Engine im Image | Familien |
-|---|---|
-| `strata` | Qwen3.8-Flash-Next (`qwen`, `swift`, `coder`, `unsloth`, `gyro`), Qwen3.6 (`qwen36`), `ornith`, `hy4-flash` |
-| `q4_lite` | `qwen4-35b-a3b` |
-| `nemochonk` | `nemochonk` |
-| `dsv41` | `deepseek41` |
+## Install
 
-Nicht dabei: Ling-3.2-Air (braucht AVX2), Inkling-2-Mini und Muse-Glimmer (brauchen eine Karte ab sm_70), NVFP4.
-
-„Wählbar“ heißt nicht „läuft“: Keines dieser Modelle wurde auf solcher Hardware gestartet. Die kleinsten
-Downloads sind rund 20 GB (`ornith`, `qwen36`, `qwen4-35b-a3b`), die größten über 200 GB (`deepseek41`).
-`auto` überlässt Strata die Wahl, `custom` nimmt die Felder „Custom family“ und „Custom size“.
-
-## Wie es gebaut wird
-
-`.github/workflows/legacy-image.yml` läuft täglich. Gibt es einen neuen Upstream-Release, baut er ihn:
-
-1. `check.py`: Jeder Eintrag des Auswahlfelds muss es im Release noch geben.
-2. `build-engines.sh`: Upstreams Paketierskripte, CUDA 12.9, nur sm_61, AVX als Untergrenze, ohne GPU-Bildleser.
-3. Upstreams `tools/docker/build.sh`, darauf `Dockerfile` mit `entrypoint.sh` (das Auswahlfeld).
-4. `smoke.Dockerfile`: alle vier Engines starten auf einer emulierten Ivy-Bridge-CPU.
-5. Push nach `ghcr.io/popoboxxo/strata:<version>-legacy` und `:latest-legacy`.
-6. GitHub-Release mit Tag `v<version>-legacy.N`, das Image bekommt denselben Tag `<version>-legacy.N`. Für einen
-   alten Stand auf Unraid diesen Tag statt `latest-legacy` ins Feld „Repository“ eintragen.
-
-Keine Upstream-Datei wird geändert. „Sync fork“ auf GitHub geht deshalb ohne Konflikte, und der Build braucht
-es nicht einmal: er holt den Release direkt von `Niko1221/Strata`. Ändert Upstream die Bauskripte so, dass der
-Build nicht mehr passt, schlägt der Workflow fehl und das alte Image bleibt stehen.
-
-Meldet der Check „upstream sizes not offered“, gibt es neue Modelle: im Template in `MODEL_CHOICE` ergänzen.
-
-## Einmalig
-
-1. GitHub, Fork, Actions: Workflows erlauben und „Legacy hardware image“ aktivieren (Zeitpläne sind in Forks aus).
-2. Nach dem ersten Push: Package `strata`, Package settings, Change visibility, **Public**.
-   GitHub schaltet Zeitpläne in öffentlichen Repos nach 60 Tagen ohne Aktivität ab; dann wieder aktivieren.
-
-## Auf Unraid installieren
-
-Voraussetzung: Plugin „Nvidia Driver“ mit Treiber 575.51 oder neuer.
+Run this in the Unraid terminal:
 
 ```sh
 wget -O /boot/config/plugins/dockerMan/templates-user/my-strata.xml \
   https://raw.githubusercontent.com/Popoboxxo/Strata/main/legacy/unraid/strata-legacy.xml
 ```
 
-Dann in der Unraid-Oberfläche: Reiter **Docker**, **Add Container**, im Feld **Template** unter
-„User templates“ `strata` wählen:
+Then open the **Docker** tab, choose **Add Container** and pick `strata-legacy` under "User templates".
 
-- **API Key** eintragen.
-- **GPU UUID**: aus der Seite des Nvidia-Driver-Plugins (`GPU-...`), oder `all`.
-- **Data folder** auf einen SSD-Pool, nie aufs Array.
-- **Model and quantization** wählen, Apply.
+1. Set an **API key** of 16 characters or more (`openssl rand -hex 24`).
+2. Set the **GPU UUID** (from the Nvidia Driver plugin page), or keep `all`.
+3. Keep the **Data folder** on an SSD pool, never on the array.
+4. Choose **Model and quantization**, then **Apply**.
 
-Der erste Start lädt das Modell: im Log des Containers verfolgen.
+The first start downloads the model. Follow the container log until it says `Strata is serving`, then open the WebUI.
+The default host port is 8083.
 
-Updates: Unraid zeigt „update ready“, sobald ein neues `latest-legacy` da ist.
+## Settings
 
-## Wenn es nicht läuft
+| Field | Meaning |
+|---|---|
+| Model and quantization | `family/size`. `auto` lets Strata choose; `custom` uses the fields "Custom family" and "Custom size". |
+| Context | How much text the model keeps in mind, in tokens. Longer needs more video memory. |
+| Conversation memory | How precisely that text is stored on the card: `default` (most exact), `fp16`, `int8`, `q4_0`. Each step needs less memory; `q4_0` loses accuracy on long texts. |
 
-Im Container-Log steht vor jedem Start ein Systembericht und nach einem Fehlstart die vermutete Ursache. Beides liegt
-auch in `diagnosis.txt` im Data-Ordner (ohne API-Key).
+On the tested 5 GB card `16k` fits with the default memory format and `32k` does not. The smaller formats should fit a
+longer context; this is calculated from the engine's figures and not measured yet.
 
-- `illegal instruction`: eine Stelle nutzt doch AVX2. Log sichern.
-- `not enough device memory`: der Grafikspeicher reicht für diese Einstellung nicht. `Context` klein lassen,
-  `Drafting` = `off`, sonst ein kleineres Modell wählen.
-- Die Warnung „This computer's CPU has no AVX2“ ist bei diesem Image erwartet.
+A field added in a newer template does not appear in an existing container. Add it by hand (**Add another Path, Port,
+Variable**; for conversation memory: variable `KV`), or add the container again from the template.
+
+## Models
+
+| Engine in the image | Families |
+|---|---|
+| `strata` | Qwen3.8-Flash-Next (`qwen`, `swift`, `coder`, `unsloth`, `gyro`), Qwen3.6 (`qwen36`), `ornith`, `hy4-flash` |
+| `q4_lite` | `qwen4-35b-a3b` |
+| `nemochonk` | `nemochonk` |
+| `dsv41` | `deepseek41` |
+
+Not included: Ling-3.2-Air (needs AVX2), Inkling-2-Mini and Muse-Glimmer (need a card of sm_70 or newer), NVFP4.
+
+Selectable does not mean it runs. The smallest downloads are about 20 GB (`ornith`, `qwen36`, `qwen4-35b-a3b`), the
+largest more than 200 GB (`deepseek41`).
+
+## Cleaning up models
+
+Container icon, **Console**:
+
+| Command | Does |
+|---|---|
+| `strata-clean` | lists all models with size and marks the one in use; deletes nothing |
+| `strata-clean NAME` | deletes this model (asks first) |
+| `strata-clean --unused` | deletes all but the one in use (asks for each) |
+
+Settings, API key and logs stay. A deleted model is downloaded again when you choose it.
+
+If the container does not run (for example because the disk is full), there is no console. Use the Unraid terminal:
+
+```sh
+docker run --rm -it -v /mnt/user/appdata/strata:/data ghcr.io/popoboxxo/strata:latest-legacy strata-clean
+```
+
+This lists the models. To delete one, append its name and `--force`: `strata-clean NAME --force`. Stop the container
+first, because without a running model nothing tells which one is in use. Change the path if your data folder is
+elsewhere.
+
+## Updates and going back
+
+Unraid shows "update ready" when there is a new `latest-legacy`. Every publish also gets a GitHub release and a fixed
+image tag, `<strata version>-legacy.N`. To go back, put that tag instead of `latest-legacy` in the "Repository" field.
+
+## When it does not work
+
+The container log shows a system report before every start and, after a failed one, the likely cause. Both are also
+saved in `diagnosis.txt` in the data folder (without the API key).
+
+- `does not fit on this graphics card`: lower **Context** or choose a smaller **Conversation memory**.
+- `not enough device memory`: keep Context short and Drafting off, or choose a smaller model.
+- `illegal instruction`: something uses AVX2 after all. Keep the log and report it.
+- Warnings about a CPU without AVX2 are expected with this image.
+
+## How it is built
+
+`.github/workflows/legacy-image.yml` runs daily. When upstream Strata has a new release, it builds it:
+
+1. `check.py`: every model in the dropdown must still exist in that release.
+2. `build-engines.sh`: upstream's packaging scripts, CUDA 12.9, sm_61 only, AVX as the CPU floor, no GPU picture reader.
+3. Upstream's `tools/docker/build.sh`, then `Dockerfile` on top (`entrypoint.sh`, diagnosis, `strata-clean`).
+4. `smoke.Dockerfile`: all four engines start on an emulated Ivy Bridge CPU.
+5. Push to `ghcr.io/popoboxxo/strata` and create the release.
+
+No upstream file is changed, so syncing the fork causes no conflicts. If upstream changes its build scripts so that the
+build no longer fits, the workflow fails and the old image stays.
+
+For maintainers:
+
+- When the check prints "upstream sizes not offered", add them to `MODEL_CHOICE` in the template.
+- The Community Applications repository is a copy. After changing the template, run `sh legacy/ca-repo.sh <folder>`
+  and push the result to `Popoboxxo/unraid-templates`.
+- GitHub turns off schedules in public repositories after 60 days without activity; turn the workflow on again then.
