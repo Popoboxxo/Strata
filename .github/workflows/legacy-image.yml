@@ -151,4 +151,4 @@ jobs:
           docker push "$IMAGE:$VERSION-legacy.$n"
           gh release create "v$VERSION-legacy.$n" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "v$VERSION-legacy.$n" \
-            --notes "Strata $VERSION for Pascal cards and CPUs without AVX2. Image: \`$IMAGE:$VERSION-legacy.$n\`"
+            --notes "**Experimental, unofficial build. Use at your own risk, no warranty.** Strata $VERSION for Pascal cards and CPUs without AVX2. Image: \`$IMAGE:$VERSION-legacy.$n\`. Changes: legacy/CHANGELOG.md"

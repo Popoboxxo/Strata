@@ -30,5 +30,8 @@ assert split("custom") == ("f", "m") and split("auto") == (None, None)
 for c in choices:
     if "/" in c:
         assert split(c) == tuple(c.split("/", 1)), c
+assert root.findtext("Beta") == "true" and "OWN RISK" in root.findtext("Overview"), "template lost its warning"
+newest = next(l[3:].strip() for l in (here / "CHANGELOG.md").read_text().splitlines() if l.startswith("## "))
+assert root.findtext("Date") == newest, f"template Date {root.findtext('Date')} != CHANGELOG {newest}"
 new = sorted(f"{f}/{m}" for f, ms in tables.items() for m in ms if f"{f}/{m}" not in choices)
 print(f"ok: {len(choices)} choices; upstream sizes not offered: {new or 'none'}")

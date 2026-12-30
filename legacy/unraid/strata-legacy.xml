@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <Container version="2">
-  <Name>strata</Name>
+  <Name>strata-legacy</Name>
   <Repository>ghcr.io/popoboxxo/strata:latest-legacy</Repository>
   <Registry>https://github.com/Popoboxxo/Strata/pkgs/container/strata</Registry>
   <Network>bridge</Network>
@@ -8,8 +8,16 @@
   <Privileged>false</Privileged>
   <Support>https://github.com/Popoboxxo/Strata</Support>
   <Project>https://github.com/Niko1221/Strata</Project>
-  <Overview>Strata LLM server (OpenAI and Anthropic compatible API) for a Pascal card (sm_61) and a CPU with AVX but without AVX2. Experimental and slow. The first start downloads the chosen model (20 to 250 GB). Needs the Nvidia Driver plugin, driver 575.51 or newer.</Overview>
+  <Overview>EXPERIMENTAL, UNOFFICIAL BUILD. USE AT YOUR OWN RISK: no warranty, no support promise, never run on real Pascal hardware by the maintainer. Not affiliated with or endorsed by the Strata authors.
+
+Strata LLM server (OpenAI and Anthropic compatible API) for a Pascal card (sm_61) and a CPU with AVX but without AVX2. Experimental and slow. The first start downloads the chosen model (20 to 250 GB). Needs the Nvidia Driver plugin, driver 575.51 or newer.</Overview>
   <Category>AI:</Category>
+  <Beta>true</Beta>
+  <Requires>Nvidia Driver plugin with driver 575.51 or newer, an NVIDIA Pascal card and a CPU with AVX.</Requires>
+  <Icon>https://raw.githubusercontent.com/Popoboxxo/Strata/main/legacy/unraid/icon.png</Icon>
+  <Date>2026-12-30</Date>
+  <Changes>### 2026-12-30
+- First public version of the template. Experimental: use at your own risk.</Changes>
   <WebUI>http://[IP]:[PORT:8080]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/Popoboxxo/Strata/main/legacy/unraid/strata-legacy.xml</TemplateURL>
   <ExtraParams>--runtime=nvidia --ulimit memlock=-1:-1 --shm-size=2g --stop-timeout=120</ExtraParams>

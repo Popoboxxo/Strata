@@ -1,0 +1,11 @@
+# Changelog (template and legacy image)
+
+Image versions are automatic: every publish creates the release `v<upstream>-legacy.N` and the image tag
+`<upstream>-legacy.N`. This file records what we changed; the template's `<Date>` is the newest entry.
+
+## 2026-12-30
+
+- First public version of the template, marked as beta, with warnings.
+- Template name is `strata-legacy`.
+- Every publish gets a GitHub release and a fixed image tag.
+- One dropdown for model and quantization; engines for Qwen, Qwen4, NemoChonk and DeepSeek.
