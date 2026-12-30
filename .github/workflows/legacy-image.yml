@@ -119,6 +119,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
+      contents: write
       packages: write
     env:
       IMAGE: ${{ needs.check.outputs.image }}
@@ -138,3 +139,16 @@ jobs:
           docker push "$IMAGE:$VERSION-legacy"
           docker tag "$IMAGE:$VERSION-legacy" "$IMAGE:latest-legacy"
           docker push "$IMAGE:latest-legacy"
+      - name: Release and fixed image tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          # v<upstream>-legacy.N: N counts our builds of that upstream version
+          last=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$VERSION-legacy." -q '.[].ref' | sed 's/.*\.//' | sort -n | tail -1)
+          n=$(( ${last:-0} + 1 ))
+          docker tag "$IMAGE:$VERSION-legacy" "$IMAGE:$VERSION-legacy.$n"
+          docker push "$IMAGE:$VERSION-legacy.$n"
+          gh release create "v$VERSION-legacy.$n" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "v$VERSION-legacy.$n" \
+            --notes "Strata $VERSION for Pascal cards and CPUs without AVX2. Image: \`$IMAGE:$VERSION-legacy.$n\`"

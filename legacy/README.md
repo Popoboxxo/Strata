@@ -29,6 +29,8 @@ Downloads sind rund 20 GB (`ornith`, `qwen36`, `qwen4-35b-a3b`), die größten �
 3. Upstreams `tools/docker/build.sh`, darauf `Dockerfile` mit `entrypoint.sh` (das Auswahlfeld).
 4. `smoke.Dockerfile`: alle vier Engines starten auf einer emulierten Ivy-Bridge-CPU.
 5. Push nach `ghcr.io/popoboxxo/strata:<version>-legacy` und `:latest-legacy`.
+6. GitHub-Release mit Tag `v<version>-legacy.N`, das Image bekommt denselben Tag `<version>-legacy.N`. Für einen
+   alten Stand auf Unraid diesen Tag statt `latest-legacy` ins Feld „Repository“ eintragen.
 
 Keine Upstream-Datei wird geändert. „Sync fork“ auf GitHub geht deshalb ohne Konflikte, und der Build braucht
 es nicht einmal: er holt den Release direkt von `Niko1221/Strata`. Ändert Upstream die Bauskripte so, dass der
@@ -51,7 +53,8 @@ wget -O /boot/config/plugins/dockerMan/templates-user/my-strata.xml \
   https://raw.githubusercontent.com/Popoboxxo/Strata/main/legacy/unraid/strata-legacy.xml
 ```
 
-Dann Docker, Add Container, Template `strata`:
+Dann in der Unraid-Oberfläche: Reiter **Docker**, **Add Container**, im Feld **Template** unter
+„User templates“ `strata` wählen:
 
 - **API Key** eintragen.
 - **GPU UUID**: aus der Seite des Nvidia-Driver-Plugins (`GPU-...`), oder `all`.
