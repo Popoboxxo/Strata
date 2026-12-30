@@ -80,6 +80,16 @@ Container-Icon → **Console**:
 
 Einstellungen, API-Key und Logs bleiben. Ein gelöschtes Modell wird beim nächsten Auswählen neu geladen.
 
+Läuft der Container nicht (z. B. Platte voll), gibt es keine Console. Dann im Unraid-Terminal:
+
+```sh
+docker run --rm -it -v /mnt/user/appdata/strata:/data ghcr.io/popoboxxo/strata:latest-legacy strata-clean
+```
+
+Das zeigt die Modelle. Zum Löschen den Namen und `--force` anhängen: `strata-clean NAME --force`. Vorher den
+Container stoppen, denn ohne laufendes Modell schützt `--force` keines. Pfad anpassen, falls dein Data folder
+woanders liegt.
+
 ## Wenn es nicht läuft
 
 Im Container-Log steht vor jedem Start ein Systembericht und nach einem Fehlstart die vermutete Ursache. Beides liegt
