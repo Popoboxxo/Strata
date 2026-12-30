@@ -11,6 +11,8 @@ Image versions are automatic: every publish creates the release `v<upstream>-leg
 - Default host port is 8083 (8080 is often taken); inside the container it stays 8080.
 - Field `Conversation memory` (KV): a smaller format fits a longer context.
 - `strata-clean` in the container console lists and deletes downloaded models.
+- One image for NVIDIA cards from Pascal (sm_61) to Blackwell; before it ran on Pascal only.
+- Compose file for TrueNAS (`truenas/compose.yaml`).
 - Template name is `strata-legacy`.
 - Every publish gets a GitHub release and a fixed image tag.
 - One dropdown for model and quantization; engines for Qwen, Qwen4, NemoChonk and DeepSeek.

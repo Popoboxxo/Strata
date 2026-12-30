@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs INSIDE nvidia/cuda:12.9.2-devel-ubuntu24.04. Builds the engine packages for older hardware with upstream's
-# own packaging scripts, unchanged: Pascal sm_61 cards and x86-64 CPUs with AVX but no AVX2/FMA.
+# own packaging scripts, unchanged: NVIDIA cards from Pascal (sm_61) up and x86-64 CPUs with AVX but no AVX2/FMA.
 #   build-engines.sh <upstream source tree> <output folder>
 set -eu
 src=$(CDPATH= cd -- "$1" && pwd -P)
@@ -16,7 +16,9 @@ git config --global --add safe.directory "$src"
 cp /usr/local/cuda/lib64/stubs/libcuda.so /usr/lib/x86_64-linux-gnu/libcuda.so.1
 
 # The release script says STRATA_PORTABLE=ON (AVX2). Its extra arguments come later on the cmake line, so these win.
-export VARIANT=cuda12 ARCHS=61 BUILD_VISION=0 STRATA_KEEP_SYMBOLS=0
+# one image for every card: upstream's CUDA 12 list without sm_60 (P100)
+archs="61;70;75;80;86;89;120"
+export VARIANT=cuda12 ARCHS="$archs" BUILD_VISION=0 STRATA_KEEP_SYMBOLS=0
 # The RPATH flags: the packager refuses a program that looks for libraries in a folder of the build machine.
 export STRATA_CMAKE_EXTRA="-DSTRATA_PORTABLE=OFF -DSTRATA_ISA_FLOOR=avx -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_SKIP_BUILD_RPATH=OFF -DCMAKE_INSTALL_RPATH=\$ORIGIN"
 
@@ -30,9 +32,10 @@ for b in /tmp/build-main /tmp/build-q4; do
   grep -q '^STRATA_PORTABLE:.*=OFF$' "$b/CMakeCache.txt" || { echo "STRATA_PORTABLE is not OFF in $b" >&2; exit 1; }
 done
 
-# The families with their own engine that have code for Pascal. Ling-3.2-Air needs AVX2, Inkling and Glimmer need sm_70.
+# The families with their own engine that have code for Pascal. Ling-3.2-Air needs AVX2; Inkling and Glimmer need
+# sm_70 and are not built yet.
 cd "$src"
 for s in nemochonk dsv41; do
-  python3 "tools/packaging/$s/build.py" --backend cuda --variant cuda12 --cuda-archs=61 \
+  python3 "tools/packaging/$s/build.py" --backend cuda --variant cuda12 --cuda-archs="$archs" \
     --extra-cmake=-DSTRATA_EXPERIMENTAL_SM60=ON --build-dir "/tmp/build-$s" --out "$out/$s" ${JOBS:+--jobs "$JOBS"}
 done

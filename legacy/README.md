@@ -1,19 +1,20 @@
-# Strata for older hardware (Unraid)
+# Strata for older hardware (Unraid and TrueNAS)
 
 > **Experimental and unofficial. Use at your own risk.** No warranty and no support promise. Tested on one system only
 > (5 GB Pascal card, `ornith/Q4_K_M`, context 16k); every other model is untested. Not affiliated with the Strata
 > authors. Changes: [CHANGELOG.md](CHANGELOG.md).
 
-A Docker image and Unraid template of [Strata](https://github.com/Niko1221/Strata) for NVIDIA Pascal cards (sm_61) and
-x86-64 CPUs with AVX but without AVX2/FMA.
+One Docker image of [Strata](https://github.com/Niko1221/Strata) for x86-64 CPUs with AVX but without AVX2/FMA, with
+NVIDIA cards from Pascal (sm_61) to Blackwell. It comes with an Unraid template and a TrueNAS compose file. Upstream's
+own images need AVX2; if your CPU has it, use those.
 
 ## Requirements
 
-- Unraid with the **Nvidia Driver** plugin, driver 575.51 or newer
+- NVIDIA driver 575.51 or newer: on Unraid through the **Nvidia Driver** plugin, built into TrueNAS 25.10
 - Plenty of RAM: on small cards most of the model runs on the CPU
 - An SSD with free space, 20 to more than 200 GB per model
 
-## Install
+## Install on Unraid
 
 Run this in the Unraid terminal:
 
@@ -31,6 +32,19 @@ Then open the **Docker** tab, choose **Add Container** and pick `strata-legacy` 
 
 The first start downloads the model. Follow the container log until it says `Strata is serving`, then open the WebUI.
 The default host port is 8083.
+
+## Install on TrueNAS
+
+Not tested on TrueNAS yet. TrueNAS 25.10 supports cards from Turing (RTX 20) up; older cards have no driver there.
+
+1. Create a dataset for the data on an SSD pool.
+2. In the TrueNAS shell, run `nvidia-smi -L` and copy the card's UUID (`GPU-...`).
+3. **Apps**, **Discover Apps**, menu, **Install via YAML**: paste [truenas/compose.yaml](truenas/compose.yaml).
+4. Change the lines marked `CHANGE`: dataset path, API key, GPU UUID.
+5. Save and follow the app's log until it says `Strata is serving`, then open `http://<server>:8083/`.
+
+Settings are the environment variables in the file, with the same values as the fields below. ZFS uses free RAM as
+cache; a model that needs most of the RAM competes with it.
 
 ## Settings
 
@@ -55,7 +69,7 @@ Variable**; for conversation memory: variable `KV`), or add the container again 
 | `nemochonk` | `nemochonk` |
 | `dsv41` | `deepseek41` |
 
-Not included: Ling-3.2-Air (needs AVX2), Inkling-2-Mini and Muse-Glimmer (need a card of sm_70 or newer), NVFP4.
+Not included: Ling-3.2-Air (needs AVX2), Inkling-2-Mini, Muse-Glimmer and NVFP4.
 
 Selectable does not mean it runs. The smallest downloads are about 20 GB (`ornith`, `qwen36`, `qwen4-35b-a3b`), the
 largest more than 200 GB (`deepseek41`).
@@ -102,7 +116,7 @@ saved in `diagnosis.txt` in the data folder (without the API key).
 `.github/workflows/legacy-image.yml` runs daily. When upstream Strata has a new release, it builds it:
 
 1. `check.py`: every model in the dropdown must still exist in that release.
-2. `build-engines.sh`: upstream's packaging scripts, CUDA 12.9, sm_61 only, AVX as the CPU floor, no GPU picture reader.
+2. `build-engines.sh`: upstream's packaging scripts, CUDA 12.9, sm_61 to sm_120, AVX as the CPU floor, no GPU picture reader.
 3. Upstream's `tools/docker/build.sh`, then `Dockerfile` on top (`entrypoint.sh`, diagnosis, `strata-clean`).
 4. `smoke.Dockerfile`: all four engines start on an emulated Ivy Bridge CPU.
 5. Push to `ghcr.io/popoboxxo/strata` and create the release.
