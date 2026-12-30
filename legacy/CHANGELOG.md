@@ -6,6 +6,7 @@ Image versions are automatic: every publish creates the release `v<upstream>-leg
 ## 2026-12-30
 
 - First public version of the template, marked as beta, with warnings.
+- Context starts at 16k (8k and 21504 added): 32k did not fit a 5 GB card.
 - Template name is `strata-legacy`.
 - Every publish gets a GitHub release and a fixed image tag.
 - One dropdown for model and quantization; engines for Qwen, Qwen4, NemoChonk and DeepSeek.
