@@ -1,19 +1,20 @@
-# Strata for older hardware (Unraid)
+# Strata for older hardware (Unraid and TrueNAS)
 
 > **Experimental and unofficial. Use at your own risk.** No warranty and no support promise. Tested on one system only
-> (5 GB Pascal card, `ornith/Q4_K_M`, context 16k); every other model is untested. Not affiliated with the Strata
+> (5 GB Pascal card, `ornith/Q4_K_M`); every other model is untested. Not affiliated with the Strata
 > authors. Changes: [CHANGELOG.md](CHANGELOG.md).
 
-A Docker image and Unraid template of [Strata](https://github.com/Niko1221/Strata) for NVIDIA Pascal cards (sm_61) and
-x86-64 CPUs with AVX but without AVX2/FMA.
+One Docker image of [Strata](https://github.com/Niko1221/Strata) for x86-64 CPUs with AVX but without AVX2/FMA, with
+NVIDIA cards from Pascal (sm_61) to Blackwell. It comes with an Unraid template and a TrueNAS compose file. Upstream's
+own images need AVX2; if your CPU has it, use those.
 
 ## Requirements
 
-- Unraid with the **Nvidia Driver** plugin, driver 575.51 or newer
+- NVIDIA driver 575.51 or newer: on Unraid through the **Nvidia Driver** plugin, built into TrueNAS 25.10
 - Plenty of RAM: on small cards most of the model runs on the CPU
 - An SSD with free space, 20 to more than 200 GB per model
 
-## Install
+## Install on Unraid
 
 Run this in the Unraid terminal:
 
@@ -32,6 +33,19 @@ Then open the **Docker** tab, choose **Add Container** and pick `strata-legacy` 
 The first start downloads the model. Follow the container log until it says `Strata is serving`, then open the WebUI.
 The default host port is 8083.
 
+## Install on TrueNAS
+
+Not tested on TrueNAS yet. TrueNAS 25.10 supports cards from Turing (RTX 20) up; older cards have no driver there.
+
+1. Create a dataset for the data on an SSD pool.
+2. In the TrueNAS shell, run `nvidia-smi -L` and copy the card's UUID (`GPU-...`).
+3. **Apps**, **Discover Apps**, menu, **Install via YAML**: paste [truenas/compose.yaml](truenas/compose.yaml).
+4. Change the lines marked `CHANGE`: dataset path, API key, GPU UUID.
+5. Save and follow the app's log until it says `Strata is serving`, then open `http://<server>:8083/`.
+
+Settings are the environment variables in the file, with the same values as the fields below. ZFS uses free RAM as
+cache; a model that needs most of the RAM competes with it.
+
 ## Settings
 
 | Field | Meaning |
@@ -40,11 +54,31 @@ The default host port is 8083.
 | Context | How much text the model keeps in mind, in tokens. Longer needs more video memory. |
 | Conversation memory | How precisely that text is stored on the card: `default` (most exact), `fp16`, `int8`, `q4_0`. Each step needs less memory; `q4_0` loses accuracy on long texts. |
 
-On the tested 5 GB card `16k` fits with the default memory format and `32k` does not. The smaller formats should fit a
-longer context; this is calculated from the engine's figures and not measured yet.
+On the tested 5 GB card `16k` fits with the default memory format and `32k` does not. With `int8`, `32k` and `48k` fit.
+Measured with `ornith/Q4_K_M` and `int8` (one system, 120 GB RAM, CPU without AVX2):
+
+| Prompt | Time to read it | Answer speed afterwards |
+|---|---|---|
+| short chat | under 1 s | about 21 tokens/s |
+| 11,600 tokens | 54 s | 10 tokens/s |
+| 23,500 tokens | 2 min | 7 tokens/s |
+| 45,800 tokens | 9 min | 4.5 tokens/s |
+
+A follow-up question on the same text starts within a second.
 
 A field added in a newer template does not appear in an existing container. Add it by hand (**Add another Path, Port,
 Variable**; for conversation memory: variable `KV`), or add the container again from the template.
+
+## Profiles
+
+The field **Strata legacy profile** (variable `STRATA_LEGACY_PROFILE`) picks a combination that was started and measured
+on real hardware. It replaces Model, Context, Conversation memory, Drafting, Pictures and Parallel, and ignores "Own
+model files"; the log lists what it replaced. With `none` or empty, nothing is replaced. API key, port, data folder and
+GPU are always yours.
+
+| Profile | Settings | Measured on |
+|---|---|---|
+| `pascal-5gb-ornith` | `ornith/Q4_K_M`, context 32k, `int8`, no drafting, no pictures, 1 request | 5 GB Pascal card, 120 GB RAM, CPU without AVX2: about 21 tokens/s, a 23,500-token prompt read in about 2 minutes |
 
 ## Models
 
@@ -55,7 +89,7 @@ Variable**; for conversation memory: variable `KV`), or add the container again 
 | `nemochonk` | `nemochonk` |
 | `dsv41` | `deepseek41` |
 
-Not included: Ling-3.2-Air (needs AVX2), Inkling-2-Mini and Muse-Glimmer (need a card of sm_70 or newer), NVFP4.
+Not included: Ling-3.2-Air (needs AVX2), Inkling-2-Mini, Muse-Glimmer and NVFP4.
 
 Selectable does not mean it runs. The smallest downloads are about 20 GB (`ornith`, `qwen36`, `qwen4-35b-a3b`), the
 largest more than 200 GB (`deepseek41`).
@@ -82,12 +116,25 @@ This lists the models. To delete one, append its name and `--force`: `strata-cle
 first, because without a running model nothing tells which one is in use. Change the path if your data folder is
 elsewhere.
 
+## Other commands
+
+In the container console:
+
+| Command | Does |
+|---|---|
+| `strata launch --status` | whether the server is running, and with what |
+| `strata launch --show-key --preset docker` | shows the API key |
+| `strata logs --follow` | follows the engine log (stop with Ctrl+C) |
+| `cat /data/diagnosis.txt` | last system report and the cause of a failed start |
+
 ## Updates and going back
 
 Unraid shows "update ready" when there is a new `latest-legacy`. Every publish also gets a GitHub release and a fixed
 image tag, `<strata version>-legacy.N`. To go back, put that tag instead of `latest-legacy` in the "Repository" field.
 
 ## When it does not work
+
+Problems and questions: [GitHub issues](https://github.com/Popoboxxo/Strata/issues).
 
 The container log shows a system report before every start and, after a failed one, the likely cause. Both are also
 saved in `diagnosis.txt` in the data folder (without the API key).
@@ -103,7 +150,7 @@ A release happens only on request: run `.github/workflows/legacy-image.yml` by h
 Pushes and merges publish nothing. The workflow:
 
 1. `check.py`: every model in the dropdown must still exist in that release.
-2. `build-engines.sh`: upstream's packaging scripts, CUDA 12.9, sm_61 only, AVX as the CPU floor, no GPU picture reader.
+2. `build-engines.sh`: upstream's packaging scripts, CUDA 12.9, sm_61 to sm_120, AVX as the CPU floor, no GPU picture reader.
 3. Upstream's `tools/docker/build.sh`, then `Dockerfile` on top (`entrypoint.sh`, diagnosis, `strata-clean`).
 4. `smoke.Dockerfile`: all four engines start on an emulated Ivy Bridge CPU.
 5. Only on request: push to `ghcr.io/popoboxxo/strata` and create the release.

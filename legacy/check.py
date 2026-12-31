@@ -31,7 +31,9 @@ for c in choices:
     if "/" in c:
         assert split(c) == tuple(c.split("/", 1)), c
 assert root.findtext("Beta") == "true" and "OWN RISK" in root.findtext("Overview"), "template lost its warning"
-newest = next(l[3:].strip() for l in (here / "CHANGELOG.md").read_text().splitlines() if l.startswith("## "))
+newest = next(l for l in (here / "CHANGELOG.md").read_text().splitlines() if l.startswith("## "))
+newest = newest.partition("(")[2].rstrip(")")
+assert newest in root.findtext("Changes").splitlines()[0], "template Changes does not start with the newest entry"
 assert root.findtext("Date") == newest, f"template Date {root.findtext('Date')} != CHANGELOG {newest}"
 # the diagnosis: hint and exit code after a failed start, nothing after a good one, an old log is ignored
 def start(body):
@@ -39,19 +41,62 @@ def start(body):
         log = Path(d, "state/strata/launch/docker.engine.log"); log.parent.mkdir(parents=True)
         log.write_text("(99 tokens fit here).\n"); os.utime(log, (0, 0))
         fake = Path(d, "up.sh"); fake.write_text("#!/bin/sh\n" + body.replace("LOG", str(log))); fake.chmod(0o755)
-        env = {"PATH": os.environ["PATH"], "STRATA_DATA": d, "UPSTREAM_ENTRYPOINT": str(fake), "API_KEY": "secret-key"}
+        env = {"PATH": os.environ["PATH"], "STRATA_DATA": d, "UPSTREAM_ENTRYPOINT": str(fake), "API_KEY": "secret-key",
+               "STRATA_COMPONENTS_DIR": os.environ.get("STRATA_COMPONENTS_DIR", d)}
         p = subprocess.run(["sh", str(here / "entrypoint.sh"), "run"], env=env, capture_output=True, text=True, timeout=60)
-        assert "secret-key" not in p.stdout + Path(d, "diagnosis.txt").read_text()
+        assert "secret-key" not in Path(d, "diagnosis.txt").read_text()     # the live log is upstream's own output
         return p.returncode, p.stdout
 
 rc, out = start("echo 'does not fit (21504 tokens fit here).' >> LOG; exit 6")
 assert rc == 6 and "Set Context to 21504" in out, out
 rc, out = start("exit 6")
 assert rc == 6 and "not recognised" in out and "99" not in out.split("failed")[1], out
+rc, out = start('echo "strata: the disk said no"; echo "API key $API_KEY abcdefghijklmnopqrstuvwxyz012345" >&2; exit 6')
+report = out.split("the start failed")[1]
+assert rc == 6 and "the disk said no" in report and "secret-key" not in report and "abcdefghijklmnop" not in report, out
+rc, out = start('(sleep 30 &) ; echo "No space left"; exit 1')          # a process left behind must not hang the report
+assert rc == 1 and "disk is full" in out, out
+with tempfile.TemporaryDirectory() as comp:
+    for d in ("engine/0.1.98-linux", "shapes/q4_lite/engine/0.1.98-linux"):
+        Path(comp, d).mkdir(parents=True)
+    os.environ["STRATA_COMPONENTS_DIR"] = comp
+    rc, out = start("exit 132")
+    assert "Engines:  main 0.1.98; q4_lite 0.1.98" in out and "does not have" in out, out
+    Path(comp, "shapes/q4_lite/engine/0.1.99-linux").mkdir()
+    rc, out = start("exit 6")
+    assert "q4_lite 0.1.98 0.1.99" in out and "STRATA_UPDATE_FEED" in out, out
+    del os.environ["STRATA_COMPONENTS_DIR"]
 rc, out = start("exit 0")
 assert rc == 0 and "failed" not in out, out
 rc, out = start("trap 'echo stopped; exit 0' TERM; kill -TERM $PPID; sleep 1 & wait; sleep 1")
 assert "stopped" in out and "failed" not in out, (rc, out)
+
+# profiles: only template choices, none and empty replace nothing, an unknown name stops the start
+def profile(name, **fields):
+    env = {"PATH": os.environ["PATH"], "STRATA_LEGACY_PROFILE": name, "UPSTREAM_ENTRYPOINT": "env", **fields}
+    p = subprocess.run(["sh", str(here / "entrypoint.sh")], env=env, capture_output=True, text=True)
+    return p.returncode, dict(l.split("=", 1) for l in p.stdout.splitlines() if "=" in l and not l.startswith("["))
+
+mine = {"MODEL_CHOICE": "qwen36/Q8_0", "CONTEXT": "8k", "MODEL_PATH": "/data/x"}
+for name in ("", "none"):
+    rc, got = profile(name, **mine)
+    assert rc == 0 and got["CONTEXT"] == "8k" and got["MODEL"] == "Q8_0" and got["MODEL_PATH"] == "/data/x", name
+fields = {c.get("Target"): c.get("Default").split("|") for c in root.iter("Config")}
+for name in fields["STRATA_LEGACY_PROFILE"][1:]:
+    rc, got = profile(name, **mine)
+    assert rc == 0 and "MODEL_PATH" not in got, name
+    assert f'{got["FAMILY"]}/{got["MODEL"]}' in choices, name
+    for key in ("CONTEXT", "KV", "DRAFTING", "VISION", "PARALLEL"):
+        assert got[key] in fields[key], (name, key, got.get(key))
+assert profile("nope")[0] == 2
+
+# the TrueNAS compose file offers nothing the template does not
+import re
+compose = (here / "truenas" / "compose.yaml").read_text()
+for key in ("MODEL_CHOICE", "CONTEXT", "KV", "DRAFTING", "VISION", "PARALLEL"):
+    value = re.search(rf'^      {key}: "([^"]*)"', compose, re.M).group(1)
+    allowed = next(c for c in root.iter("Config") if c.get("Target") == key).get("Default").split("|")
+    assert value in allowed, f"compose.yaml {key}={value} is not a template choice"
 
 # strata-clean: lists without deleting, keeps what a running command line or its config names, deletes the rest
 with tempfile.TemporaryDirectory() as d:
