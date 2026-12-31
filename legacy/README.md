@@ -146,8 +146,10 @@ saved in `diagnosis.txt` in the data folder (without the API key).
 
 ## How it is built
 
-A release happens only on request: run `.github/workflows/legacy-image.yml` by hand on `main` with **release** ticked.
-Pushes and merges publish nothing. The workflow:
+Nothing runs by itself: a push or merge starts no build. A release happens only on request: run
+`.github/workflows/legacy-image.yml` by hand on `main` with **release** ticked. If only the scripts or the template
+changed, also set **base_image** (for example `ghcr.io/popoboxxo/strata:latest-legacy`): the engines of that image are
+reused and only the files in `legacy/` are added, which takes minutes instead of hours. The workflow:
 
 1. `check.py`: every model in the dropdown must still exist in that release.
 2. `build-engines.sh`: upstream's packaging scripts, CUDA 12.9, sm_61 to sm_120, AVX as the CPU floor, no GPU picture reader.
