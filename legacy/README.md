@@ -88,8 +88,9 @@ GPU are always yours.
 | `q4_lite` | `qwen4-35b-a3b` |
 | `nemochonk` | `nemochonk` |
 | `dsv41` | `deepseek41` |
+| `glimmer` | Muse-Glimmer 1.5 30B (`glimmer`), NVIDIA cards from Volta / RTX 20 up, not Pascal |
 
-Not included: Ling-3.2-Air (needs AVX2), Inkling-2-Mini, Muse-Glimmer and NVFP4.
+Not included: Ling-3.2-Air (needs AVX2), Inkling-2-Mini and NVFP4.
 
 Selectable does not mean it runs. The smallest downloads are about 20 GB (`ornith`, `qwen36`, `qwen4-35b-a3b`), the
 largest more than 200 GB (`deepseek41`).
@@ -152,7 +153,7 @@ Pushes and merges publish nothing. The workflow:
 1. `check.py`: every model in the dropdown must still exist in that release.
 2. `build-engines.sh`: upstream's packaging scripts, CUDA 12.9, sm_61 to sm_120, AVX as the CPU floor, no GPU picture reader.
 3. Upstream's `tools/docker/build.sh`, then `Dockerfile` on top (`entrypoint.sh`, diagnosis, `strata-clean`).
-4. `smoke.Dockerfile`: all four engines start on an emulated Ivy Bridge CPU.
+4. `smoke.Dockerfile`: all five engines start on an emulated Ivy Bridge CPU.
 5. Only on request: push to `ghcr.io/popoboxxo/strata` and create the release.
 
 No upstream file is changed, so syncing the fork causes no conflicts. If upstream changes its build scripts so that the

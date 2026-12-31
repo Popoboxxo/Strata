@@ -37,10 +37,14 @@ for b in /tmp/build-main /tmp/build-q4; do
   grep -q '^STRATA_PORTABLE:.*=OFF$' "$b/CMakeCache.txt" || { echo "STRATA_PORTABLE is not OFF in $b" >&2; exit 1; }
 done
 
-# The families with their own engine that have code for Pascal. Ling-3.2-Air needs AVX2; Inkling and Glimmer need
-# sm_70 and are not built yet.
+# The families with their own engine that have code for Pascal. Ling-3.2-Air needs AVX2; Inkling needs sm_70 and is
+# not built yet.
 cd "$src"
 for s in nemochonk dsv41; do
   python3 "tools/packaging/$s/build.py" --backend cuda --variant cuda12 --cuda-archs="$archs" \
     --extra-cmake=-DSTRATA_EXPERIMENTAL_SM60=ON --build-dir "/tmp/build-$s" --out "$out/$s" ${JOBS:+--jobs "$JOBS"}
 done
+
+# Muse-Glimmer has no code for Pascal: its engine starts at sm_70. Its CPU kernels choose AVX2 or plain code at run time.
+python3 tools/packaging/glimmer/build.py --backend cuda --variant cuda12 --cuda-archs="70;75;80;86;89;120" \
+  --build-dir /tmp/build-glimmer --out "$out/glimmer" ${JOBS:+--jobs "$JOBS"}

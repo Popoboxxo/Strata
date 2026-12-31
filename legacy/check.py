@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(sys.argv[1]) / "terminal"))
 import setup
 
 tables = {}
-for t in (setup.QWEN4_FAMILIES, setup.OWN_PATH_FAMILIES, setup.NEMOCHONK_FAMILIES, setup.DSV41_FAMILIES, setup.HY4_FAMILIES):
+for t in (setup.QWEN4_FAMILIES, setup.OWN_PATH_FAMILIES, setup.NEMOCHONK_FAMILIES, setup.DSV41_FAMILIES, setup.HY4_FAMILIES, setup.GLIMMER_FAMILIES):
     for family, d in t.items():
         tables[family] = set(d["models"])
 for family in ("qwen", "swift", "coder", "unsloth", "gyro"):
