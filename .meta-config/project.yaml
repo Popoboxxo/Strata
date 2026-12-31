@@ -1,0 +1,114 @@
+agent-meta-version: "2.0.0-beta.21"
+ai-providers:
+- Claude
+- Opencode
+platforms: []
+roles:
+- orchestrator
+- developer
+- senior-developer
+- code-reviewer
+- tester
+- git
+- release
+- docker
+- documenter
+- agent-meta-manager
+- meta-feedback
+dod-preset: rapid-prototyping
+rules-preset: default
+speech-mode: full
+max-parallel-agents: 2
+project:
+  name: Strata
+  prefix: Str
+  short: strata
+gitignore:
+  local: true
+  generated: true
+  settings: true
+  ignore-provider-dirs: true
+context_file:
+  mode: compact
+variables:
+  PROJECT_NAME: Strata (fork Popoboxxo/Strata)
+  PROJECT_DESCRIPTION: Fork of Niko1221/Strata (local LLM engine) that packages it for older hardware as one Docker image with an Unraid template and a TrueNAS compose file. Experimental and unofficial.
+  PROJECT_GOAL: Run Strata on NVIDIA cards from Pascal up and CPUs with AVX but no AVX2, without changing upstream code.
+  PLATFORM: Docker (NVIDIA CUDA 12), Unraid Community Apps, TrueNAS apps
+  COMMUNICATION_LANGUAGE: Deutsch
+  USER_INPUT_LANGUAGE: Deutsch
+  DOCS_LANGUAGE: Englisch
+  CODE_LANGUAGE: Englisch
+  GIT_PLATFORM: GitHub
+  GIT_REMOTE_URL: https://github.com/Popoboxxo/Strata.git
+  GIT_MAIN_BRANCH: main
+  BUILD_COMMAND: gh workflow run legacy-image.yml --ref main (by hand only; no local engine builds)
+  TEST_COMMAND: python3 legacy/check.py .
+  INTERNAL_DOCS_LANGUAGE: Englisch
+  PROJECT_LANGUAGES: POSIX shell, Python 3, Dockerfile, YAML, XML (fork part); C++/CUDA and Python (upstream)
+  RUNTIME: Docker with the NVIDIA container runtime, CUDA 12.9, driver 575.51 or newer
+  PRIMARY_PORT: "8083"
+  ARCHITECTURE: |
+    Upstream's packaging scripts build the engines; legacy/Dockerfile adds a thin layer on upstream's image.
+    legacy/entrypoint.sh wraps the upstream entrypoint (profile, system report, failure cause).
+    One image serves Unraid (legacy/unraid/strata-legacy.xml) and TrueNAS (legacy/truenas/compose.yaml).
+  PROJECT_STRUCTURE: |
+    legacy/                             the fork: image layer, scripts, templates, docs
+    .github/workflows/legacy-image.yml  the only active workflow, started by hand
+    engine/ terminal/ app/ tools/ docs/ upstream, do not change
+  ENTRY_POINT_PATTERN: |
+    legacy/entrypoint.sh (container), .github/workflows/legacy-image.yml (build and release)
+  KEY_PATTERNS: |
+    Wrap or layer upstream, never edit it.
+    Every build is checked by legacy/check.py and legacy/smoke.Dockerfile (emulated Ivy Bridge CPU).
+  CODE_CONVENTIONS: |
+    POSIX sh for container scripts. Plain words in user docs, English.
+    Commit and PR titles start with the area, for example [Other].
+  EXTRA_DONTS: |
+    Do not add automatic workflow triggers.
+    Do not claim a model or card works without a measurement on real hardware.
+  BUILD_COMMANDS: |
+    gh workflow run legacy-image.yml --ref main -f base_image=ghcr.io/popoboxxo/strata:latest-legacy   # scripts or template only
+    gh workflow run legacy-image.yml --ref main                                                       # engines, hours
+    Publishing needs -f release=true, only when the user asks for a release.
+  DEV_COMMANDS: |
+    python3 legacy/check.py .
+    sh legacy/ca-repo.sh <folder>
+  TEST_COMMANDS: |
+    python3 legacy/check.py .   # the smoke test runs inside the workflow
+  DOCKER_STACKS_OVERVIEW: |
+    Image ghcr.io/popoboxxo/strata: latest-legacy (users), <version>-legacy.N (fixed), test (branches).
+    TrueNAS: legacy/truenas/compose.yaml, port 8083 to 8080, data in /data. Unraid: the XML template.
+  PROJECT_CONTEXT: |
+    Fork rules. The fork's own work lives in legacy/ and .github/workflows/legacy-image.yml.
+    - Do not change upstream files; the fork must stay mergeable with upstream. Exception: AGENTS.md, .gitignore and the agent-meta files.
+    - Release only when the user asks for it: run legacy-image.yml on main with "release" ticked. No automatic triggers.
+    - Script or template changes only: set the workflow input base_image; do not rebuild the engines.
+    - No local engine builds; compile through GitHub Actions and ask before heavy local work.
+    - Upstream is pinned to v0.2.46: 0.2.47 does not run without AVX2 (issue #7).
+    - Never name the user's machines anywhere in the project; write "Unraid" or "TrueNAS". Never commit API keys.
+    - After a release, copy the template to Popoboxxo/unraid-templates (sh legacy/ca-repo.sh <folder>).
+# Repo-Containment ('Gefängnis-Modus'): confines agent WRITE access to the project root (plus the tmp-sink). Opt-out: enabled: false.
+repo_containment:
+  enabled: true
+  protected_paths:
+  - external/
+  - .agent-meta/
+  tmp-sink:
+    enabled: true
+    gitignore: true
+    cleanup: manual
+rules:
+  fork-rules:
+    embed: true
+    alwaysApply: true
+    description: Rules of the Popoboxxo/Strata fork (legacy hardware image)
+    text: |
+      Fork rules. The fork's own work lives in legacy/ and .github/workflows/legacy-image.yml.
+      - Do not change upstream files; the fork must stay mergeable with upstream. Exception: AGENTS.md, .gitignore and the agent-meta files.
+      - Release only when the user asks for it: run legacy-image.yml on main with "release" ticked. No automatic triggers.
+      - Script or template changes only: set the workflow input base_image; do not rebuild the engines.
+      - No local engine builds; compile through GitHub Actions and ask before heavy local work.
+      - Upstream is pinned to v0.2.46: 0.2.47 does not run without AVX2 (issue #7).
+      - Never name the user's machines anywhere in the project; write "Unraid" or "TrueNAS". Never commit API keys.
+      - After a release, copy the template to Popoboxxo/unraid-templates (sh legacy/ca-repo.sh <folder>).

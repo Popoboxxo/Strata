@@ -1,0 +1,17 @@
+{
+  "authority_overrides": {},
+  "custom_script": null,
+  "eligible_roles": [
+    "agent-meta-manager",
+    "developer",
+    "docker",
+    "release",
+    "tester"
+  ],
+  "file_count_threshold": 5,
+  "mode": "off",
+  "secret_scan": false,
+  "secret_scan_mode": "manual",
+  "triggers": [],
+  "version": 2
+}

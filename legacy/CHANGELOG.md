@@ -3,7 +3,7 @@
 Newest first. Every publish creates the release `v<strata version>-legacy.N` and the image tag `<strata version>-legacy.N`.
 The template shows the same list; its `<Date>` is the date of the newest entry.
 
-## 0.2.46-legacy.4 (2026-12-30)
+## 0.2.46-legacy.4 (2026-12-31)
 ### New
 
 - One image for NVIDIA cards from Pascal (sm_61) to Blackwell; before it ran on Pascal only
