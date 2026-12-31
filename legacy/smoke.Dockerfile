@@ -13,7 +13,7 @@ RUN set -eu; n=0; \
         echo "== $d$bin $arg -> exit $rc"; [ "$rc" -lt 126 ] || exit 1; \
       done; n=$((n+1)); \
     done; \
-    [ "$n" -eq 4 ] || { echo "expected 4 engines, found $n"; exit 1; }
+    [ "$n" -eq 5 ] || { echo "expected 5 engines, found $n"; exit 1; }
 # our own parts, as they sit in the built image: the commands, a profile, and the report after a failed start
 RUN set -eu; command -v strata; STRATA_DATA=/tmp strata-clean; \
     STRATA_LEGACY_PROFILE=pascal-5gb-ornith UPSTREAM_ENTRYPOINT=env /opt/strata/unraid-entrypoint.sh | grep -qx MODEL=Q4_K_M; \

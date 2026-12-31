@@ -73,7 +73,7 @@ jobs:
     needs: check
     if: needs.check.outputs.build == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 300   # seven card generations take about 150 minutes
+    timeout-minutes: 355   # seven card generations took up to 4 hours; GitHub's own limit is 6
     env:
       IMAGE: ${{ needs.check.outputs.image }}
       VERSION: ${{ needs.check.outputs.version }}
@@ -107,7 +107,7 @@ jobs:
           grep -q hip_runtime_check.py $f || sed -i '/^COPY .*package_engine.py/s| terminal-src/tools/packaging/binary_deps.py| terminal-src/tools/packaging/hip_runtime_check.py&|' $f
           export STRATA_DOCKER_BUILD_OPTS="--label org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY"
           shapes=""
-          for s in q4_lite nemochonk dsv41; do shapes="$shapes --shape-engine $s:$(echo $PWD/pkg/$s/*/)"; done
+          for s in q4_lite nemochonk dsv41 glimmer; do shapes="$shapes --shape-engine $s:$(echo $PWD/pkg/$s/*/)"; done
           sh upstream/tools/docker/build.sh --flavor cuda --engine "$(echo $PWD/pkg/engine/*/)" $shapes \
             --version "$VERSION" --tag strata-upstream
           docker build $STRATA_DOCKER_BUILD_OPTS --build-arg IMAGE=strata-upstream -t "$IMAGE:$VERSION-legacy" legacy
@@ -119,10 +119,10 @@ jobs:
       - name: Start every engine on an emulated Ivy Bridge CPU
         run: docker build --build-arg IMAGE="$IMAGE:$VERSION-legacy" -f legacy/smoke.Dockerfile legacy
       - name: Save the image
-        if: (github.ref == 'refs/heads/main' && inputs.release) || github.ref == 'refs/heads/next'
+        if: (github.ref == 'refs/heads/main' && inputs.release) || github.ref == 'refs/heads/next' || github.ref == 'refs/heads/muse-glimmer'
         run: docker save "$IMAGE:$VERSION-legacy" | gzip > image.tar.gz
       - uses: actions/upload-artifact@v4
-        if: (github.ref == 'refs/heads/main' && inputs.release) || github.ref == 'refs/heads/next'
+        if: (github.ref == 'refs/heads/main' && inputs.release) || github.ref == 'refs/heads/next' || github.ref == 'refs/heads/muse-glimmer'
         with:
           name: image
           path: image.tar.gz
@@ -131,7 +131,7 @@ jobs:
 
   push:
     needs: [check, build]
-    if: (github.ref == 'refs/heads/main' && inputs.release) || github.ref == 'refs/heads/next'
+    if: (github.ref == 'refs/heads/main' && inputs.release) || github.ref == 'refs/heads/next' || github.ref == 'refs/heads/muse-glimmer'
     runs-on: ubuntu-24.04
     permissions:
       contents: write

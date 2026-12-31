@@ -3,6 +3,11 @@
 Newest first. Every publish creates the release `v<strata version>-legacy.N` and the image tag `<strata version>-legacy.N`.
 The template shows the same list; its `<Date>` is the date of the newest entry.
 
+## 0.2.46-legacy.5 (2026-12-31)
+### New
+
+- Muse-Glimmer 1.5 30B (`glimmer`), on NVIDIA cards from Volta / RTX 20 up; not tested on a graphics card yet
+
 ## 0.2.46-legacy.4 (2026-12-31)
 ### New
 
