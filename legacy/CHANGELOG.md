@@ -3,12 +3,16 @@
 Newest first. Every publish creates the release `v<strata version>-legacy.N` and the image tag `<strata version>-legacy.N`.
 The template shows the same list; its `<Date>` is the date of the newest entry.
 
+## 0.2.46-legacy.5 (2026-12-31)
+### New
+
+- Muse-Glimmer 1.5 30B (`glimmer`), on NVIDIA cards from Volta / RTX 20 up; not tested on a graphics card yet
+
 ## 0.2.46-legacy.4 (2026-12-31)
 ### New
 
 - One image for NVIDIA cards from Pascal (sm_61) to Blackwell; before it ran on Pascal only
 - Compose file for TrueNAS (`truenas/compose.yaml`)
-- Muse-Glimmer 1.5 30B (`glimmer`), on NVIDIA cards from Volta / RTX 20 up
 - Field "Strata legacy profile": pick a tested combination; first one is pascal-5gb-ornith
 - Console commands listed in the template description
 - A failed start now also shows the last lines of the start itself (the API key is masked)
