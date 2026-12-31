@@ -8,6 +8,7 @@ The template shows the same list; its `<Date>` is the date of the newest entry.
 
 - One image for NVIDIA cards from Pascal (sm_61) to Blackwell; before it ran on Pascal only
 - Compose file for TrueNAS (`truenas/compose.yaml`)
+- Muse-Glimmer 1.5 30B (`glimmer`), on NVIDIA cards from Volta / RTX 20 up
 - Field "Strata legacy profile": pick a tested combination; first one is pascal-5gb-ornith
 - Console commands listed in the template description
 - A failed start now also shows the last lines of the start itself (the API key is masked)
