@@ -33,13 +33,18 @@ Hier kannst du eigene, projektspezifische Notizen eintragen. Dieser Bereich wird
 
 > Runtime & Abhängigkeiten: siehe Projekt-Manifest (`pyproject.toml` / `requirements.txt` / `package.json` / `manifest.json`).
 
-**Entry-Point:** ``
+**Entry-Point:** `legacy/entrypoint.sh (container), .github/workflows/legacy-image.yml (build and release)
+`
 
 **Besondere Patterns:**
+Wrap or layer upstream, never edit it.
+Every build is checked by legacy/check.py and legacy/smoke.Dockerfile (emulated Ivy Bridge CPU).
 
 
 ## Code-Konventionen
 
+POSIX sh for container scripts. Plain words in user docs, English.
+Commit and PR titles start with the area, for example [Other].
 
 
 > Build: `gh workflow run legacy-image.yml --ref main (by hand only; no local engine builds)` · Test: `python3 legacy/check.py .` · Dev: `` · Reload: ``
