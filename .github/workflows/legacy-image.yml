@@ -1,4 +1,4 @@
-# A release happens only on request: Actions -> run this workflow on main with "release" ticked.
+# Runs only by hand: a push or merge starts nothing. A release is a run on main with "release" ticked.
 name: Legacy hardware image
 
 # Fork only. Builds the newest upstream Strata release for older hardware (Pascal, CPU without AVX2) and pushes
@@ -22,10 +22,11 @@ on:
         required: false
         default: false
         type: boolean
-  push:
-    paths:
-      - 'legacy/**'
-      - '.github/workflows/legacy-image.yml'
+      base_image:
+        description: 'Only scripts or template changed: layer legacy/ on this image instead of building the engines (upstream_ref must match it)'
+        required: false
+        default: ''
+        type: string
 
 concurrency:
   group: legacy-image-${{ github.ref }}
@@ -52,7 +53,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           WANT: ${{ inputs.upstream_ref }}
-          FORCE: ${{ inputs.force || inputs.release || github.event_name == 'push' }}
+          FORCE: ${{ inputs.force || inputs.release || inputs.base_image != '' }}
           OWNER: ${{ github.repository_owner }}
         run: |
           set -eu
@@ -89,13 +90,16 @@ jobs:
       - name: Check the template against this upstream version
         run: python3 legacy/check.py upstream
       - name: Free disk space
+        if: inputs.base_image == ''
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
       - name: Build the engines (CUDA 12, sm_61, AVX floor)
+        if: inputs.base_image == ''
         run: |
           mkdir -p pkg
           docker run --rm -v "$PWD/upstream:/work/upstream" -v "$PWD/legacy:/work/legacy:ro" -v "$PWD/pkg:/work/pkg" \
             nvidia/cuda:12.9.2-devel-ubuntu24.04 sh /work/legacy/build-engines.sh /work/upstream /work/pkg
       - name: Build the image
+        if: inputs.base_image == ''
         run: |
           set -eu
           # v0.2.46 forgets one file in its Dockerfile (upstream fixed it after the release); a no-op once a release has it
@@ -107,6 +111,11 @@ jobs:
           sh upstream/tools/docker/build.sh --flavor cuda --engine "$(echo $PWD/pkg/engine/*/)" $shapes \
             --version "$VERSION" --tag strata-upstream
           docker build $STRATA_DOCKER_BUILD_OPTS --build-arg IMAGE=strata-upstream -t "$IMAGE:$VERSION-legacy" legacy
+      - name: Layer the scripts on an existing image
+        if: inputs.base_image != ''
+        env:
+          BASE: ${{ inputs.base_image }}
+        run: docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" --build-arg IMAGE="$BASE" -t "$IMAGE:$VERSION-legacy" legacy
       - name: Start every engine on an emulated Ivy Bridge CPU
         run: docker build --build-arg IMAGE="$IMAGE:$VERSION-legacy" -f legacy/smoke.Dockerfile legacy
       - name: Save the image
