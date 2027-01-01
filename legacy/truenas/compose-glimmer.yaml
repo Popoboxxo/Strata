@@ -1,5 +1,5 @@
 # Strata on TrueNAS (25.10): Apps -> Discover Apps -> ⋮ -> Install via YAML, paste this file, change the lines marked CHANGE.
-# EXPERIMENTAL, UNOFFICIAL BUILD. USE AT YOUR OWN RISK. glimmer/GSQ-RCO-IQ2_XS: loads and serves on TrueNAS, speed not measured. Settings: ../README.md
+# EXPERIMENTAL, UNOFFICIAL BUILD. USE AT YOUR OWN RISK. glimmer/GSQ-RCO-IQ2_XS: loads and serves but is very slow (about 0.8 tokens/s), not recommended. Settings: ../README.md
 services:
   strata:
     image: ghcr.io/popoboxxo/strata:latest-legacy
