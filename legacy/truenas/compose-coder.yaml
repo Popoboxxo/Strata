@@ -1,0 +1,29 @@
+# Strata on TrueNAS (25.10): Apps -> Discover Apps -> ⋮ -> Install via YAML, paste this file, change the lines marked CHANGE.
+# EXPERIMENTAL, UNOFFICIAL BUILD. USE AT YOUR OWN RISK. coder/IQ1_M: not tested. Settings: ../README.md
+services:
+  strata:
+    image: ghcr.io/popoboxxo/strata:latest-legacy
+    restart: unless-stopped
+    ports:
+      - "8083:8080"                      # host port : container port
+    volumes:
+      - /mnt/CHANGE_POOL/apps/strata:/data      # CHANGE: a dataset on an SSD pool; models need 20 to 200 GB
+    environment:
+      API_KEY: ""                        # CHANGE: 16+ characters (openssl rand -hex 24). Empty: Strata makes one, see the log
+      MODEL_CHOICE: "coder/IQ1_M"        # family/size, "auto", or "custom" with FAMILY and MODEL
+      CONTEXT: "16k"                     # 8k, 16k, 32k, 48k, 64k, 128k, 256k
+      KV: "default"                      # conversation memory: default, fp16, int8, q4_0
+      DRAFTING: "off"                    # off, auto, mtp, dflash2
+      VISION: "off"                      # off, cpu
+      PARALLEL: "1"                      # 1 to 8
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["CHANGE_GPU_UUID"]   # CHANGE: from `nvidia-smi -L` in the TrueNAS shell
+              capabilities: [gpu]
+    ulimits:
+      memlock: -1
+    shm_size: 2gb
+    stop_grace_period: 120s
