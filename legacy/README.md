@@ -95,6 +95,9 @@ Not included: Ling-3.2-Air (needs AVX2), Inkling-2-Mini and NVFP4.
 Selectable does not mean it runs. The smallest downloads are about 20 GB (`ornith`, `qwen36`, `qwen4-35b-a3b`), the
 largest more than 200 GB (`deepseek41`).
 
+Changing the model keeps the API key. The first model's settings are saved as preset `docker`, each further model gets
+its own (the log names it); a variable `PRESET` of your own always wins.
+
 ## Cleaning up models
 
 Container icon, **Console**:

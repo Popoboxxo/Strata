@@ -90,6 +90,31 @@ for name in fields["STRATA_LEGACY_PROFILE"][1:]:
         assert got[key] in fields[key], (name, key, got.get(key))
 assert profile("nope")[0] == 2
 
+# each model gets its own preset; "docker" stays with the model that has it, a PRESET of the user wins
+def preset(saved, launch=False, **env):
+    with tempfile.TemporaryDirectory() as d:
+        if launch:
+            log = Path(d, "state/strata/launch/docker.json"); log.parent.mkdir(parents=True); log.write_text("{}")
+        fake = Path(d, "strata"); fake.write_text(f"#!/bin/sh\ncat <<'EOF'\n{saved}\nEOF\n"); fake.chmod(0o755)
+        up = Path(d, "up.sh"); up.write_text("#!/bin/sh\nenv\n"); up.chmod(0o755)
+        env = {"PATH": os.environ["PATH"], "STRATA_DATA": d, "STRATA_CLI": str(fake), "UPSTREAM_ENTRYPOINT": str(up), **env}
+        out = subprocess.run(["sh", str(here / "entrypoint.sh"), "run"], env=env, capture_output=True, text=True, check=True).stdout
+        return dict(l.split("=", 1) for l in out.splitlines() if "=" in l).get("PRESET")
+
+empty = '{"presets": []}'
+glimmer = '{"presets": [{"name": "docker", "family": "glimmer", "model": "GSQ-RCO-IQ2_XS"}]}'
+ornith = {"MODEL_CHOICE": "ornith/Q4_K_M"}
+assert preset(empty, **ornith) is None                                        # new installation
+assert preset(glimmer, True, MODEL_CHOICE="glimmer/GSQ-RCO-IQ2_XS") is None   # unchanged, and switching back
+assert preset(glimmer, True, MODEL_CHOICE="custom", MODEL="gsq-rco-iq2_xs") is None
+assert preset(glimmer, True, **ornith) == "ornith-q4_k_m"
+assert preset(glimmer, STRATA_LEGACY_PROFILE="pascal-5gb-ornith") == "ornith-q4_k_m"
+assert preset(empty, True, **ornith) == "ornith-q4_k_m"                       # saved launch without a preset
+assert preset(glimmer, MODEL_CHOICE="custom", FAMILY="qwen36") == "qwen36"
+assert preset(glimmer, True, PRESET="mine", **ornith) == "mine"
+assert preset(glimmer, True, MODEL_CHOICE="auto") is None and preset(glimmer, True, MODEL_CHOICE="custom") is None
+assert preset("broken", True, **ornith) is None
+
 # the TrueNAS compose file offers nothing the template does not
 import re
 compose = (here / "truenas" / "compose.yaml").read_text()
