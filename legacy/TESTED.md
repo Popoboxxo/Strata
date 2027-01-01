@@ -31,15 +31,41 @@ Card class: 8 GB card, RTX generation. Image `0.2.46-legacy.5`.
 
 | MODEL_CHOICE | CONTEXT | KV | DRAFTING | VISION | PARALLEL | Result | Compose |
 |---|---|---|---|---|---|---|---|
-| `glimmer/GSQ-RCO-IQ2_XS` | 16k | default | off | off | 1 | Downloads (12.6 GB), loads and serves. Speed and answer quality not measured yet. | [compose-glimmer.yaml](truenas/compose-glimmer.yaml) |
+| `glimmer/GSQ-RCO-IQ2_XS` | 16k | default | off | off | 1 | Loads and serves, but too slow for daily use: about 0.8 tokens/s. Download 12.6 GB. | [compose-glimmer.yaml](truenas/compose-glimmer.yaml) |
 | `ornith/Q4_K_M` | 16k | default | off | off | 1 | First start failed, see below. Retry result not recorded. | [compose-ornith.yaml](truenas/compose-ornith.yaml) |
 
-About the `ornith` failure:
+### Glimmer
+
+| Prompt tokens | Time to first token | Output rate |
+|---|---|---|
+| 159 | 4 s | 0.74 tokens/s |
+| 157 | 3 s | 0.84 tokens/s |
+| 2,169 | 13 s | 0.85 tokens/s |
+| 8,169 | 39 s | 0.82 tokens/s |
+
+- Prompt reading: about 230 tokens/s.
+- Answer quality not judged: in the outputs seen, the token limit was used up during thinking.
+- While answering: video memory almost full, GPU load 0 % in samples, CPU busy.
+- Part of the model runs on the CPU (engine log: hybrid CPU+GPU FFN active, 11 layers split). Glimmer's fast CPU kernels need AVX2; without it the base path runs. This is likely the limit, not proven by a profile.
+- Two starts failed with `cudaMalloc` out of memory; a later start with the same settings worked. Cause unknown.
+- Details: [issue #17](https://github.com/Popoboxxo/Strata/issues/17).
+
+### Ornith
 
 - The first start said `This engine does not run Ornith yet`.
 - A later manual `strata --families` check listed `qwen35moe`, so the engine can run it.
 - Suspected, not proven: the check at start ran into its 60 s timeout.
 - The report's `Cause: CPU instruction` line was wrong. It matches the AVX2 warning.
+
+## What to try instead
+
+Nothing here is proven on TrueNAS.
+
+1. `ornith/Q4_K_M`: first choice. It runs on the main engine, built for AVX; about 21 tokens/s in the Unraid test on a small Pascal card.
+2. `qwen4-35b-a3b/Compact`, context 8k.
+3. `coder/IQ1_M`: needs much more RAM; check free RAM first.
+
+Glimmer on an 8 GB card without AVX2 is not recommended. There is no smaller GSQ quant than `IQ2_XS`. A card with more video memory would probably help; not tested.
 
 ## Planned on TrueNAS (not tested)
 
