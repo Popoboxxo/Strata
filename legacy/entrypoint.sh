@@ -13,6 +13,29 @@ UPSTREAM=${UPSTREAM_ENTRYPOINT:-/opt/strata/entrypoint.sh}
 # Only the server start is watched; `docker run ... sh` or `strata ...` go straight through.
 case "${1:-}" in run | serve) ;; *) exec "$UPSTREAM" "$@" ;; esac
 
+# Upstream saves the launch under PRESET (default "docker") and refuses to reuse it for another model (issue #19).
+# "docker" stays with the model that has it; any other model gets its own name. Upstream carries the API key over.
+# shortcut: only FAMILY/MODEL are compared, so switching between own files (MODEL_PATH alone) still needs PRESET.
+if [ -z "${PRESET:-}" ] && [ -n "${FAMILY:-}${MODEL:-}" ]; then
+  py=/opt/strata/terminal/python/bin/python3; [ -f "$py" ] || py=python3
+  # if the list cannot be read, this prints nothing and "docker" stays
+  other=$("${STRATA_CLI:-/opt/strata/terminal/bin/strata}" launch --list-presets --output json 2>/dev/null | "$py" -c '
+import json, os, sys
+saved = next((p for p in json.load(sys.stdin)["presets"] if p["name"] == "docker"), None)
+if saved:
+    other = any(os.environ.get(k.upper()) and os.environ[k.upper()].lower() != str(saved.get(k)).lower() for k in ("family", "model"))
+else:  # a start that never finished leaves a saved launch without a preset
+    other = os.path.exists(sys.argv[1])
+print("yes" if other else "")
+' "${STRATA_DATA:-/data}/state/strata/launch/docker.json" 2>/dev/null)
+  if [ -n "$other" ]; then
+    # same spelling as upstream's file names, so that the engine log is found under this name
+    PRESET=$(printf '%s' "${FAMILY:-}-${MODEL:-}" | tr 'A-Z' 'a-z' | tr -cs 'a-z0-9_' '-' | cut -c1-48 | sed 's/^[-_]*//; s/[-_]*$//')
+    export PRESET
+    echo "This model has its own saved settings: preset '$PRESET' (\"docker\" belongs to another one)."
+  fi
+fi
+
 . "$(dirname "$0")/diagnose.sh"
 MARK=$(mktemp)
 report | tee "$REPORT" 2>/dev/null

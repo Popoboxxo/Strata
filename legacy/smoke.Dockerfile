@@ -19,4 +19,7 @@ RUN set -eu; command -v strata; STRATA_DATA=/tmp strata-clean; \
     STRATA_LEGACY_PROFILE=pascal-5gb-ornith UPSTREAM_ENTRYPOINT=env /opt/strata/unraid-entrypoint.sh | grep -qx MODEL=Q4_K_M; \
     mkdir -p /tmp/d; rc=0; STRATA_DATA=/tmp/d UPSTREAM_ENTRYPOINT=false /opt/strata/unraid-entrypoint.sh run > /tmp/out || rc=$?; \
     [ "$rc" -eq 1 ]; grep -q "the start failed" /tmp/out; test -s /tmp/d/diagnosis.txt
+# the real preset list is understood: a saved launch without a preset gives another model its own name
+RUN set -eu; mkdir -p /tmp/p/state/strata/launch; echo '{}' > /tmp/p/state/strata/launch/docker.json; \
+    STRATA_DATA=/tmp/p MODEL_CHOICE=ornith/Q4_K_M UPSTREAM_ENTRYPOINT=true /opt/strata/unraid-entrypoint.sh run | grep -q "preset 'ornith-q4_k_m'"
 RUN [ "$STRATA_UPDATE_FEED" = /nonexistent ]
