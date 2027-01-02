@@ -40,6 +40,24 @@ if grep -q 'struct Mxfp4E8m0Lut' "$src/engine/src/quant/x86/dot_avx2.cpp"; then
   fi
 fi
 
+# Glimmer's standalone build hardcodes an SSE4.2 baseline for its CPU files and ignores the engine's ISA floor
+# (upstream issue #13037). On a CPU without AVX2 that baseline is the only tier that runs, so the CPU share (pictures
+# on the CPU, the CPU FFN share) stays scalar. Apply the 13-line CMake change from the issue to this build copy and
+# pass the floor to the glimmer build below: the baseline files are then built for AVX (no AVX2 / FMA / F16C), like
+# the main engine. If upstream ships the switch itself, it is detected and the patch is skipped.
+glimmer_cmake="$src/engine/src/glimmer/CMakeLists.txt"
+glimmer_patch="$here/patches/glimmer-avx-floor.patch"
+if grep -q 'STRATA_ISA_FLOOR' "$glimmer_cmake"; then
+  echo "glimmer already takes STRATA_ISA_FLOOR from upstream; patch not needed"
+else
+  git -C "$src" apply --check "$glimmer_patch" \
+    || { echo "glimmer AVX floor patch does not apply (upstream changed CMakeLists.txt?)" >&2; exit 1; }
+  git -C "$src" apply "$glimmer_patch"
+  grep -q 'STRATA_ISA_FLOOR STREQUAL "avx"' "$glimmer_cmake" \
+    || { echo "glimmer AVX floor patch left no floor check" >&2; exit 1; }
+  echo "glimmer AVX floor patch applied (upstream issue #13037)"
+fi
+
 # The release script says STRATA_PORTABLE=ON (AVX2). Its extra arguments come later on the cmake line, so these win.
 # one image for every card: upstream's CUDA 12 list without sm_60 (P100)
 archs="61;70;75;80;86;89;120"
@@ -84,6 +102,8 @@ for s in nemochonk dsv41; do
     --extra-cmake=-DSTRATA_EXPERIMENTAL_SM60=ON --build-dir "/tmp/build-$s" --out "$out/$s" ${JOBS:+--jobs "$JOBS"}
 done
 
-# Muse-Glimmer has no code for Pascal: its engine starts at sm_70. Its CPU kernels choose AVX2 or plain code at run time.
+# Muse-Glimmer has no code for Pascal: its engine starts at sm_70. Its CPU kernels choose AVX2 or - when the patch above
+# applied - the AVX baseline at run time (STRATA_ISA_FLOOR=avx), so an AVX-only CPU is not stuck on SSE4.2.
 python3 tools/packaging/glimmer/build.py --backend cuda --variant cuda12 --cuda-archs="70;75;80;86;89;120" \
+  --extra-cmake=-DSTRATA_ISA_FLOOR=avx \
   --build-dir /tmp/build-glimmer --out "$out/glimmer" ${JOBS:+--jobs "$JOBS"}
