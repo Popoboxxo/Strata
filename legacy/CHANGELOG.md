@@ -8,6 +8,12 @@ The template shows the same list; its `<Date>` is the date of the newest entry.
 
 - Pictures for Ornith, Qwen3.6 and Qwen4: the image now builds the `strata-vision` picture reader with the same AVX CPU floor and the same Pascal-to-Blackwell CUDA architectures as the engine. Set **Pictures** (`VISION`) to `cpu`; encoding runs on the processor (about 1 GB RAM, no graphics memory). A real picture on legacy hardware is not tested yet, and GPU encoding is not exposed in the template.
 
+### Changed
+
+- Glimmer on a card that is too small: the container log warns when part of the model runs on a CPU without AVX2/FMA/F16C (about 0.8 tokens/s), and `diagnosis.txt` keeps the engine line `hybrid CPU+GPU FFN active`
+- A failed start with too little video memory now names the lowest free video memory seen while the engine ran
+- A warning about a missing AVX2 no longer makes the diagnosis claim `illegal instruction`
+
 ## 0.2.46-legacy.6 (2027-01-01)
 ### Fixed
 
