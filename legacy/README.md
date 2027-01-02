@@ -171,7 +171,7 @@ changed, also set **base_image** (for example `ghcr.io/popoboxxo/strata:latest-l
 reused and only the files in `legacy/` are added, which takes minutes instead of hours. The workflow:
 
 1. `check.py`: every model in the dropdown must still exist in that release.
-2. `build-engines.sh`: upstream's packaging scripts with the build-copy patches (sm_6x `__nanosleep`, AVX2 LUT `constexpr` for 0.2.47+), CUDA 12.9, sm_61 to sm_120, AVX as the CPU floor, including the `strata-vision` picture reader (main engine and the q4_lite shape for Qwen4) built with the same AVX floor and CUDA architectures.
+2. `build-engines.sh`: upstream's packaging scripts with the build-copy patches (sm_6x `__nanosleep`, AVX2 LUT `constexpr` for 0.2.47+, glimmer AVX floor for older CPUs), CUDA 12.9, sm_61 to sm_120, AVX as the CPU floor, including the `strata-vision` picture reader (main engine and the q4_lite shape for Qwen4) built with the same AVX floor and CUDA architectures.
 3. Upstream's `tools/docker/build.sh`, then `Dockerfile` on top (`entrypoint.sh`, diagnosis, `strata-clean`).
 4. `smoke.Dockerfile`: all five engines, both picture readers and `strata --families` start on an emulated Ivy Bridge CPU.
 5. Only on request: push to `ghcr.io/popoboxxo/strata` and create the release.

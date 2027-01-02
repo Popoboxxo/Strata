@@ -47,6 +47,7 @@ Card class: 8 GB card, RTX generation. Image `0.2.46-legacy.5`.
 - Answer quality not judged: in the outputs seen, the token limit was used up during thinking.
 - While answering: video memory almost full, GPU load 0 % in samples, CPU busy.
 - Part of the model runs on the CPU (engine log: hybrid CPU+GPU FFN active, 11 layers split). Glimmer's fast CPU kernels need AVX2; without it the base path runs. This is likely the limit, not proven by a profile.
+- Image `0.2.46-legacy.7` builds the glimmer baseline files with the AVX floor (upstream issue #13037): on an AVX-only CPU the base path uses 256-bit AVX instead of SSE4.2. Upstream measured 1.60x on CPU picture encoding (124.2 s to 77.7 s for a 12 MP photo); not re-measured on this host.
 - The container log warns when the engine log shows that hybrid split and the CPU lacks AVX2/FMA/F16C; `diagnosis.txt` keeps the engine's hybrid line, and a memory failure names the lowest free video memory seen while the engine ran.
 - Two starts failed with `cudaMalloc` out of memory; a later start with the same settings worked. Cause unknown.
 - Details: [issue #17](https://github.com/Popoboxxo/Strata/issues/17).

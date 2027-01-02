@@ -1,0 +1,31 @@
+--- a/engine/src/glimmer/CMakeLists.txt
++++ b/engine/src/glimmer/CMakeLists.txt
+@@ -236,6 +236,11 @@
+ 
+ option(STRATA_GLIMMER_AVX2 "Enable AVX2/FMA compile flag for glimmer_vision.cpp on MSVC x86-64" OFF)
+ 
++# The engine's older-CPU build (engine/CMakeLists.txt) when strata-glimmer is built on its own: "avx" compiles the baseline
++# files for AVX without FMA / F16C; a build inside the engine takes the value set there.
++set(STRATA_ISA_FLOOR "" CACHE STRING "experimental older-CPU build: empty (default, SSE4.2 baseline) or avx")
++set_property(CACHE STRATA_ISA_FLOOR PROPERTY STRINGS "" avx none)
++
+ set(_glimmer_cpu_ffn_srcs
+   glimmer_cpu_ffn_base.cpp
+   glimmer_cpu_ffn_avx2.cpp
+@@ -252,7 +257,15 @@
+       set_source_files_properties(glimmer_cpu_ffn_avx512.cpp glimmer_vision_avx512.cpp PROPERTIES COMPILE_OPTIONS "/arch:AVX512")
+     endif()
+   else()
+-    set_source_files_properties(glimmer_cpu_ffn_base.cpp glimmer_vision.cpp glimmer_main.cpp PROPERTIES COMPILE_OPTIONS "-msse4.2;-mno-avx;-mno-avx2;-mno-fma;-mno-f16c;-ffp-contract=off")
++    # The baseline files are plain C++ the compiler vectorizes.  For SSE4.2 they run on every x86-64 PC, which is what a released
++    # engine needs.  Sandy and Ivy Bridge have AVX and none of AVX2 / FMA / F16C, so they always take that baseline (detect_x86_simd);
++    # a build for such a PC (STRATA_ISA_FLOOR=avx) vectorizes it 256 bits wide instead.  The result needs AVX: it is a local build.
++    if(STRATA_ISA_FLOOR STREQUAL "avx")
++      set(_glimmer_base_isa "-mavx;-mno-avx2;-mno-fma;-mno-f16c")
++    else()
++      set(_glimmer_base_isa "-msse4.2;-mno-avx;-mno-avx2;-mno-fma;-mno-f16c")
++    endif()
++    set_source_files_properties(glimmer_cpu_ffn_base.cpp glimmer_vision.cpp glimmer_main.cpp PROPERTIES COMPILE_OPTIONS "${_glimmer_base_isa};-ffp-contract=off")
+     set_source_files_properties(glimmer_cpu_ffn_avx2.cpp glimmer_vision_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma;-mf16c;-ffp-contract=off")
+     set_source_files_properties(glimmer_cpu_ffn_avx512.cpp glimmer_vision_avx512.cpp PROPERTIES COMPILE_OPTIONS "-mavx512f;-mavx512bw;-mavx512vl;-mavx512dq;-mavx512vnni;-mavx2;-mfma;-mf16c;-ffp-contract=off")
+   endif()

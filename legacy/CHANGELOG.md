@@ -13,6 +13,7 @@ The template shows the same list; its `<Date>` is the date of the newest entry.
 - Default model in the Unraid template is now `ornith/Q4_K_M`, the tested combination (was `qwen4-35b-a3b/Compact`)
 - TrueNAS `compose-qwen4.yaml`: `shm_size: 8gb` (Qwen4 allocates a 3.7 GB page-locked tier)
 - Glimmer on a card that is too small: the container log warns when part of the model runs on a CPU without AVX2/FMA/F16C (about 0.8 tokens/s), and `diagnosis.txt` keeps the engine line `hybrid CPU+GPU FFN active`
+- Muse-Glimmer on AVX-only CPUs: the glimmer CPU files are now built with the AVX floor (upstream issue #13037), so the CPU share no longer runs the SSE4.2 baseline; upstream measured 1.6x on CPU picture encoding, text on the card is unchanged
 - A failed start with too little video memory now names the lowest free video memory seen while the engine ran
 - A warning about a missing AVX2 no longer makes the diagnosis claim `illegal instruction`
 
