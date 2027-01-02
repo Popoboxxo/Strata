@@ -40,6 +40,39 @@ fi
 MARK=$(mktemp)
 report | tee "$REPORT" 2>/dev/null
 
+# Watch the start in the background: the engine log can show that part of the model runs on the CPU (hybrid CPU+GPU
+# FFN). On a CPU without AVX2/FMA/F16C that share uses the slow base path, so warn in the container log and keep the
+# engine's line in diagnosis.txt. Also sample the free video memory: after the exit the memory is freed again, so a
+# memory failure can only name the lowest value seen while the engine ran. Ends with the engine, at most 30 minutes.
+watch_start() {
+  missing=$(cpu_missing)
+  hybrid=""
+  vram_min=""
+  i=0
+  while kill -0 "$pid" 2>/dev/null && [ "$i" -lt 360 ]; do
+    if [ -z "$hybrid" ] && [ -f "$ENGINE_LOG" ]; then
+      line=$(grep -m1 'hybrid CPU+GPU FFN active' "$ENGINE_LOG" 2>/dev/null || true)
+      if [ -n "$line" ]; then
+        printf 'Hybrid:  %s\n' "$line" >> "$REPORT" 2>/dev/null || true
+        if [ -n "$missing" ]; then
+          echo "[!] Part of the model runs on the CPU (hybrid CPU+GPU FFN) and this CPU lacks:$missing - the CPU share uses the slow base path, about 0.8 tokens/s on an 8 GB card. Use a card with more video memory or a smaller model." >&2
+        fi
+        hybrid=1
+      fi
+    fi
+    free=$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits 2>/dev/null | head -1 | tr -d ' \r' || true)
+    case "$free" in
+      ''|*[!0-9]*) ;;
+      *) if [ -z "$vram_min" ] || [ "$free" -lt "$vram_min" ]; then
+           vram_min=$free
+           printf '%s\n' "$vram_min" > "$OUT.vram_min" 2>/dev/null || true
+         fi ;;
+    esac
+    sleep 5
+    i=$((i + 1))
+  done
+}
+
 stop=""
 # the output goes on to the container log and into a file, so that the report can quote it
 tmp=$(mktemp -d); OUT=$tmp/start.log; mkfifo "$tmp/pipe"
@@ -47,9 +80,12 @@ tee "$OUT" < "$tmp/pipe" &
 tee_pid=$!
 "$UPSTREAM" "$@" > "$tmp/pipe" 2>&1 &
 pid=$!
-trap 'stop=1; kill -TERM "$pid" 2>/dev/null' TERM INT     # docker stop: upstream's script shuts the server down
+watch_start &
+watch_pid=$!
+trap 'stop=1; kill -TERM "$pid" "$watch_pid" 2>/dev/null' TERM INT     # docker stop: upstream's script shuts the server down
 wait "$pid"; rc=$?
 while kill -0 "$pid" 2>/dev/null; do wait "$pid"; rc=$?; done  # wait returns early when the trap runs
+kill "$watch_pid" 2>/dev/null || true
 # let tee write the last lines; not "wait": a process upstream left behind may hold the pipe open
 i=0; while kill -0 "$tee_pid" 2>/dev/null && [ "$i" -lt 20 ]; do sleep 0.1; i=$((i + 1)); done
 [ -z "$stop" ] && [ "$rc" -ne 0 ] && diagnose "$rc" "$OUT" | tee -a "$REPORT" 2>/dev/null

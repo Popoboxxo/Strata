@@ -156,8 +156,12 @@ saved in `diagnosis.txt` in the data folder (without the API key).
 - `does not fit on this graphics card`: lower **Context** or choose a smaller **Conversation memory**.
 - `not enough device memory`: keep Context short and Drafting off, or choose a smaller model.
 - `qwen4-35b-a3b` hangs during the start (page-locked tier): on Unraid raise `--shm-size=2g` to `8g` in the container's extra parameters; on TrueNAS use `shm_size: 8gb` (see `truenas/compose-qwen4.yaml`). Also keep the models on an SSD.
-- `illegal instruction`: something uses AVX2 after all. Keep the log and report it.
+- `illegal instruction`: something uses AVX2 after all. Keep the log and report it. Warnings about a missing AVX2
+  no longer trigger this line; only exit code 132, `Illegal instruction` or `SIGILL` does.
 - Warnings about a CPU without AVX2 are expected with this image.
+- `hybrid CPU+GPU FFN active` in the engine log with a CPU without AVX2: part of Muse-Glimmer runs on the processor
+  with the slow base path (about 0.8 tokens/s). The container log warns about this after the start, and
+  `diagnosis.txt` keeps the engine's line.
 
 ## How it is built
 

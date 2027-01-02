@@ -14,6 +14,19 @@ RUN set -eu; n=0; \
       done; n=$((n+1)); \
     done; \
     [ "$n" -eq 5 ] || { echo "expected 5 engines, found $n"; exit 1; }
+# the family list of the main engine must work on the emulated CPU too: it builds the family registry, more start code
+# than --version
+RUN set -eu; n=0; \
+    for d in /opt/strata/components/engine/*/; do \
+      [ -f "$d/engine-component.json" ] || continue; \
+      bin=$(sed -n 's/.*"entrypoint": *"\([^"]*\)".*/\1/p' "$d/engine-component.json"); \
+      rc=0; out=$(LD_LIBRARY_PATH="$d:/stub" qemu-x86_64 -cpu IvyBridge "$d$bin" --families 2>&1) || rc=$?; \
+      echo "== $d$bin --families -> exit $rc"; printf '%s\n' "$out" | head -5; \
+      [ "$rc" -lt 126 ] || exit 1; \
+      [ -n "$out" ] || { echo "no families listed"; exit 1; }; \
+      n=$((n+1)); \
+    done; \
+    [ "$n" -eq 1 ] || { echo "expected one main engine for --families, found $n"; exit 1; }
 # our own parts, as they sit in the built image: the commands, a profile, and the report after a failed start
 RUN set -eu; command -v strata; STRATA_DATA=/tmp strata-clean; \
     STRATA_LEGACY_PROFILE=pascal-5gb-ornith UPSTREAM_ENTRYPOINT=env /opt/strata/unraid-entrypoint.sh | grep -qx MODEL=Q4_K_M; \
