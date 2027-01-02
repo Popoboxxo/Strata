@@ -50,6 +50,10 @@ cat /data/diagnosis.txt                   last system report and cause of a fail
   <Changes>### 0.2.46-legacy.7 (2027-01-02)
 **New**
 - Pictures for Ornith/Qwen3.6/Qwen4: the strata-vision reader is now built in with the AVX CPU floor and Pascal-to-Blackwell CUDA code. Set Pictures to &quot;cpu&quot;; a real-picture test on legacy hardware is still pending, GPU encoding stays experimental.
+**Changed**
+- Glimmer on a card that is too small: the container log warns when part of the model runs on a CPU without AVX2/FMA/F16C (about 0.8 tokens/s), and diagnosis.txt keeps the engine line hybrid CPU+GPU FFN active
+- A failed start with too little video memory now names the lowest free video memory seen while the engine ran
+- A warning about a missing AVX2 no longer makes the diagnosis claim &quot;illegal instruction&quot;
 
 ### 0.2.46-legacy.6 (2027-01-01)
 **Fixed**
