@@ -3,6 +3,11 @@
 Newest first. Every publish creates the release `v<strata version>-legacy.N` and the image tag `<strata version>-legacy.N`.
 The template shows the same list; its `<Date>` is the date of the newest entry.
 
+## 0.2.46-legacy.7 (2027-01-02)
+### New
+
+- Pictures for Ornith, Qwen3.6 and Qwen4: the image now builds the `strata-vision` picture reader with the same AVX CPU floor and the same Pascal-to-Blackwell CUDA architectures as the engine. Set **Pictures** (`VISION`) to `cpu`; encoding runs on the processor (about 1 GB RAM, no graphics memory). A real picture on legacy hardware is not tested yet, and GPU encoding is not exposed in the template.
+
 ## 0.2.46-legacy.6 (2027-01-01)
 ### Fixed
 

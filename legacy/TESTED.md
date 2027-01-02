@@ -56,6 +56,7 @@ Card class: 8 GB card, RTX generation. Image `0.2.46-legacy.5`.
 - A later manual `strata --families` check listed `qwen35moe`, so the engine can run it.
 - Suspected, not proven: the check at start ran into its 60 s timeout.
 - The report's `Cause: CPU instruction` line was wrong. It matches the AVX2 warning.
+- Vision: image `0.2.46-legacy.7` and newer contain the `strata-vision` reader with the AVX CPU floor, so `VISION=cpu` is possible. A real image request has not been tested on this host yet; expect slow CPU encoding, about 1 GB extra RAM and the 0.9 GB `mmproj` download on first use.
 
 ## What to try instead
 

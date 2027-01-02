@@ -69,6 +69,14 @@ A follow-up question on the same text starts within a second.
 A field added in a newer template does not appear in an existing container. Add it by hand (**Add another Path, Port,
 Variable**; for conversation memory: variable `KV`), or add the container again from the template.
 
+### Pictures (vision)
+
+The image contains the `strata-vision` picture reader. For `ornith`, `qwen36` and `qwen4-35b-a3b`, set **Pictures**
+(`VISION`) to `cpu`: the picture is encoded on the processor, which uses about 1 GB of RAM and no graphics memory but
+takes several seconds per picture on an old CPU. The first picture also downloads the model's `mmproj` file (about
+0.9 GB for Ornith). `VISION=gpu` is accepted by the container but is not exposed in the template and is untested on
+the supported cards; the tested profile keeps pictures off. Families with their own reader path are unaffected.
+
 ## Profiles
 
 The field **Strata legacy profile** (variable `STRATA_LEGACY_PROFILE`) picks a combination that was started and measured
@@ -156,7 +164,7 @@ changed, also set **base_image** (for example `ghcr.io/popoboxxo/strata:latest-l
 reused and only the files in `legacy/` are added, which takes minutes instead of hours. The workflow:
 
 1. `check.py`: every model in the dropdown must still exist in that release.
-2. `build-engines.sh`: upstream's packaging scripts, CUDA 12.9, sm_61 to sm_120, AVX as the CPU floor, no GPU picture reader.
+2. `build-engines.sh`: upstream's packaging scripts, CUDA 12.9, sm_61 to sm_120, AVX as the CPU floor, including the `strata-vision` picture reader built with the same AVX floor and CUDA architectures.
 3. Upstream's `tools/docker/build.sh`, then `Dockerfile` on top (`entrypoint.sh`, diagnosis, `strata-clean`).
 4. `smoke.Dockerfile`: all five engines start on an emulated Ivy Bridge CPU.
 5. Only on request: push to `ghcr.io/popoboxxo/strata` and create the release.
