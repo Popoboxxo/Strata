@@ -23,19 +23,35 @@ sed -i 's|while (\*vp < target) { __nanosleep(32); }|while (*vp < target) {\n#if
 # The release script says STRATA_PORTABLE=ON (AVX2). Its extra arguments come later on the cmake line, so these win.
 # one image for every card: upstream's CUDA 12 list without sm_60 (P100)
 archs="61;70;75;80;86;89;120"
+# BUILD_VISION=0 stays the exported default for every child build; the main engine build overrides it to 1 below.
 export VARIANT=cuda12 ARCHS="$archs" BUILD_VISION=0 STRATA_KEEP_SYMBOLS=0
+# The picture reader (strata-vision) is its own cmake project: the upstream script configures it with
+# STRATA_PORTABLE=ON (AVX2 floor) and passes no extra flags. Patch that one line in this build copy to the same AVX
+# floor as the engine. The reader's CPU kernels are runtime-dispatched tiers (SSE4.1/AVX/AVX2/AVX-512); the floor only
+# lowers the generic code. It is one binary for CPU and GPU: started without --gpu it encodes on the CPU and opens no
+# CUDA context, so VISION=cpu works on a card too small for GPU encoding.
+sed -i 's|-DSTRATA_VISION_CUDA=ON -DSTRATA_PORTABLE=ON|-DSTRATA_VISION_CUDA=ON -DSTRATA_PORTABLE=OFF -DSTRATA_ISA_FLOOR=avx|' \
+  "$src/tools/packaging/build_cuda_linux.sh"
+grep -q 'STRATA_ISA_FLOOR=avx' "$src/tools/packaging/build_cuda_linux.sh" \
+  || { echo "vision floor patch did not apply to build_cuda_linux.sh (upstream line changed?)" >&2; exit 1; }
 # The RPATH flags: the packager refuses a program that looks for libraries in a folder of the build machine.
 export STRATA_CMAKE_EXTRA="-DSTRATA_PORTABLE=OFF -DSTRATA_ISA_FLOOR=avx -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_SKIP_BUILD_RPATH=OFF -DCMAKE_INSTALL_RPATH=\$ORIGIN"
 
-BUILD=/tmp/build-main OUT="$out/engine" sh "$src/tools/packaging/build_cuda_linux.sh"
+# The main package carries the picture reader (Ornith/Qwen3.6/Qwen4 pictures). The q4_lite shape stays text-only;
+# Qwen4 uses the main package's reader, and the other shape engines carry their own vision paths.
+BUILD_VISION=1 BUILD=/tmp/build-main OUT="$out/engine" sh "$src/tools/packaging/build_cuda_linux.sh"
 # Qwen4-35B-A3B runs on its own engine shape
-SHAPE=q4_lite BUILD=/tmp/build-q4 OUT="$out/q4_lite" sh "$src/tools/packaging/build_cuda_linux.sh"
+BUILD_VISION=0 SHAPE=q4_lite BUILD=/tmp/build-q4 OUT="$out/q4_lite" sh "$src/tools/packaging/build_cuda_linux.sh"
 
 # the floor must really be in both builds (a later upstream change could override it)
 for b in /tmp/build-main /tmp/build-q4; do
   grep -q '^STRATA_ISA_FLOOR:.*=avx$' "$b/CMakeCache.txt" || { echo "STRATA_ISA_FLOOR=avx is not set in $b" >&2; exit 1; }
   grep -q '^STRATA_PORTABLE:.*=OFF$' "$b/CMakeCache.txt" || { echo "STRATA_PORTABLE is not OFF in $b" >&2; exit 1; }
 done
+# the reader's separate cmake project must carry the AVX floor too (its build dir is inside the upstream tree)
+vb="$src/build-vision-cuda12/CMakeCache.txt"
+grep -q '^STRATA_ISA_FLOOR:.*=avx$' "$vb" || { echo "STRATA_ISA_FLOOR=avx is not set in the vision build ($vb)" >&2; exit 1; }
+grep -q '^STRATA_PORTABLE:.*=OFF$' "$vb" || { echo "STRATA_PORTABLE is not OFF in the vision build ($vb)" >&2; exit 1; }
 
 # The families with their own engine that have code for Pascal. Ling-3.2-Air needs AVX2; Inkling needs sm_70 and is
 # not built yet.

@@ -22,4 +22,17 @@ RUN set -eu; command -v strata; STRATA_DATA=/tmp strata-clean; \
 # the real preset list is understood: a saved launch without a preset gives another model its own name
 RUN set -eu; mkdir -p /tmp/p/state/strata/launch; echo '{}' > /tmp/p/state/strata/launch/docker.json; \
     STRATA_DATA=/tmp/p MODEL_CHOICE=ornith/Q4_K_M UPSTREAM_ENTRYPOINT=true /opt/strata/unraid-entrypoint.sh run | grep -q "preset 'ornith-q4_k_m'"
+# the picture reader must start on the same emulated Ivy Bridge CPU: an AVX2 instruction in it fails the build here.
+# The main engine package carries exactly one strata-vision; the shape packages carry none. --version returns before
+# the mmproj check, so no model is needed.
+RUN set -eu; v=0; \
+    for r in /opt/strata/components/engine/*/strata-vision; do \
+      [ -f "$r" ] || continue; d=$(dirname "$r"); \
+      rc=0; out=$(LD_LIBRARY_PATH="$d:/stub" qemu-x86_64 -cpu IvyBridge "$r" --version 2>&1) || rc=$?; \
+      echo "== $r --version -> exit $rc: $out"; \
+      [ "$rc" -lt 126 ] || exit 1; \
+      printf '%s' "$out" | grep -q "strata-vision" || { echo "reader printed no version banner"; exit 1; }; \
+      v=$((v+1)); \
+    done; \
+    [ "$v" -eq 1 ] || { echo "expected one strata-vision reader in the main engine package, found $v"; exit 1; }
 RUN [ "$STRATA_UPDATE_FEED" = /nonexistent ]
