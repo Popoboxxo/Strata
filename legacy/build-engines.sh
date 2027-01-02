@@ -20,6 +20,26 @@ cp /usr/local/cuda/lib64/stubs/libcuda.so /usr/lib/x86_64-linux-gnu/libcuda.so.1
 sed -i 's|while (\*vp < target) { __nanosleep(32); }|while (*vp < target) {\n#if __CUDA_ARCH__ >= 700\n            __nanosleep(32);\n#endif\n        }|' \
   "$src/engine/src/nemochonk/ncx/ncx_dsa_prefill.cuh"
 
+# Upstream 0.2.47+ adds a dynamic AVX2 initializer: Mxfp4E8m0Lut in engine/src/quant/x86/dot_avx2.cpp (an AVX2 tier
+# file). The table fill is vectorized with AVX2 and runs in a global constructor before main(), so an AVX-only CPU
+# dies with SIGILL at start, before the runtime CPU check (issue #7, upstream #12986). Upstream PR #12918 makes both
+# LUTs constexpr; its diff sits in legacy/patches and is applied to this build copy only. 0.2.46 has no such table
+# and stays untouched; if upstream ships the fix itself, the constexpr table is detected and the patch is skipped.
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+lut_patch="$here/patches/avx2-static-initializer.patch"
+if grep -q 'struct Mxfp4E8m0Lut' "$src/engine/src/quant/x86/dot_avx2.cpp"; then
+  if grep -q 'constexpr Mxfp4E8m0Lut' "$src/engine/src/quant/x86/dot_avx2.cpp"; then
+    echo "AVX2 LUT is already constexpr; patch not needed"
+  else
+    git -C "$src" apply --check "$lut_patch" \
+      || { echo "AVX2 LUT patch does not apply (upstream changed the table?)" >&2; exit 1; }
+    git -C "$src" apply "$lut_patch"
+    grep -q 'constexpr Mxfp4E8m0Lut' "$src/engine/src/quant/x86/dot_avx2.cpp" \
+      || { echo "AVX2 LUT patch left no constexpr table" >&2; exit 1; }
+    echo "AVX2 LUT static initializer patched (upstream PR #12918)"
+  fi
+fi
+
 # The release script says STRATA_PORTABLE=ON (AVX2). Its extra arguments come later on the cmake line, so these win.
 # one image for every card: upstream's CUDA 12 list without sm_60 (P100)
 archs="61;70;75;80;86;89;120"
