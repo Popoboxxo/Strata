@@ -20,7 +20,7 @@ report() {
   echo "Image:    ${STRATA_IMAGE_VERSION:-unknown} (experimental, unofficial, use at your own risk)"
   echo "Profile:  ${STRATA_LEGACY_PROFILE:-none}"
   echo "Settings: model=${MODEL_CHOICE:-${FAMILY:-}/${MODEL:-}} context=${CONTEXT:-default} drafting=${DRAFTING:-default} pictures=${VISION:-default} parallel=${PARALLEL:-default} kv=${KV:-default}"
-  flags=" $(grep -m1 '^flags' /proc/cpuinfo 2>/dev/null) "
+  flags=" $(grep -m1 '^flags' "${STRATA_CPUINFO:-/proc/cpuinfo}" 2>/dev/null) "
   cpu=""; for f in avx avx2 fma f16c; do case "$flags" in *" $f "*) cpu="$cpu $f=yes" ;; *) cpu="$cpu $f=no" ;; esac; done
   echo "CPU:     $cpu"
   echo "Engines:  $(engines | paste -sd ';' - | sed 's/;/; /g')"
@@ -37,6 +37,13 @@ hide() { awk '{ k = ENVIRON["API_KEY"]; while (k != "" && (i = index($0, k))) $0
   sed -E '/[Kk][Ee][Yy]/ s/[A-Za-z0-9_-]{24,}/***/g'; }
 
 # $1: exit code, $2: file with the output of this start. Only an engine log written during this start counts, so an old error is not blamed again.
+cpu_missing() {
+  # CPU flags the Glimmer CPU share needs; prints the missing ones (empty when all are there). STRATA_CPUINFO is a test hook.
+  flags=" $(grep -m1 '^flags' "${STRATA_CPUINFO:-/proc/cpuinfo}" 2>/dev/null) "
+  m=""; for f in avx2 fma f16c; do case "$flags" in *" $f "*) ;; *) m="$m $f" ;; esac; done
+  printf '%s' "$m"
+}
+
 diagnose() {
   echo "===== Strata diagnosis: the start failed (code $1) ====="
   log=""; [ -n "$(find "$ENGINE_LOG" -newer "$MARK" 2>/dev/null)" ] && log=$ENGINE_LOG
@@ -51,7 +58,10 @@ diagnose() {
     echo "Cause:    the context is too long for the video memory. Set Context to $fits or less."
   elif printf '%s' "$all" | grep -qiE 'not enough device memory|out of memory|no VRAM'; then
     echo "Cause:    not enough memory. Use a shorter Context, Drafting off, Pictures off, Parallel 1, or a smaller model."
-  elif [ "$1" = 132 ] || printf '%s' "$all" | grep -qi 'illegal instruction'; then
+    if [ -n "${2:-}" ] && [ -f "$2.vram_min" ]; then
+      echo "          Lowest free video memory seen while the engine ran: $(cat "$2.vram_min" 2>/dev/null) MiB."
+    fi
+  elif [ "$1" = 132 ] || printf '%s' "$all" | grep -E 'Illegal instruction|SIGILL' | grep -qviE 'warning|warn|expected|would'; then
     echo "Cause:    the engine used a CPU instruction this processor does not have. Please report it with the log."
   elif [ "$1" = 137 ]; then
     echo "Cause:    the process was killed, usually because the RAM ran out."
