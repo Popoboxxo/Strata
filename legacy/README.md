@@ -35,7 +35,7 @@ The default host port is 8083.
 
 ## Install on TrueNAS
 
-Not tested on TrueNAS yet. TrueNAS 25.10 supports cards from Turing (RTX 20) up; older cards have no driver there.
+Tested on TrueNAS 25.10 with `glimmer/GSQ-RCO-IQ2_XS` (serves, about 0.8 tokens/s) and tried once with `ornith/Q4_K_M` (first start failed; see [TESTED.md](TESTED.md)). TrueNAS 25.10 supports cards from Turing (RTX 20) up; older cards have no driver there.
 
 1. Create a dataset for the data on an SSD pool.
 2. In the TrueNAS shell, run `nvidia-smi -L` and copy the card's UUID (`GPU-...`).
@@ -50,7 +50,7 @@ cache; a model that needs most of the RAM competes with it.
 
 | Field | Meaning |
 |---|---|
-| Model and quantization | `family/size`. `auto` lets Strata choose; `custom` uses the fields "Custom family" and "Custom size". |
+| Model and quantization | `family/size`. `auto` lets Strata choose; `custom` uses the fields "Custom family" and "Custom size". The template's default is `ornith/Q4_K_M`, the tested combination. |
 | Context | How much text the model keeps in mind, in tokens. Longer needs more video memory. |
 | Conversation memory | How precisely that text is stored on the card: `default` (most exact), `fp16`, `int8`, `q4_0`. Each step needs less memory; `q4_0` loses accuracy on long texts. |
 
@@ -71,11 +71,13 @@ Variable**; for conversation memory: variable `KV`), or add the container again 
 
 ### Pictures (vision)
 
-The image contains the `strata-vision` picture reader. For `ornith`, `qwen36` and `qwen4-35b-a3b`, set **Pictures**
-(`VISION`) to `cpu`: the picture is encoded on the processor, which uses about 1 GB of RAM and no graphics memory but
-takes several seconds per picture on an old CPU. The first picture also downloads the model's `mmproj` file (about
-0.9 GB for Ornith). `VISION=gpu` is accepted by the container but is not exposed in the template and is untested on
-the supported cards; the tested profile keeps pictures off. Families with their own reader path are unaffected.
+The image contains the `strata-vision` picture reader for the main engine models (`ornith`, `qwen36`,
+Qwen3.8-Flash-Next: `qwen`, `swift`, `coder`, `unsloth`, `gyro`) and for `qwen4-35b-a3b` (its own q4_lite package).
+Set **Pictures** (`VISION`) to `cpu`: the picture is encoded on the processor, which uses about 1 GB of RAM and no
+graphics memory but takes several seconds per picture on an old CPU. The first picture also downloads the model's
+`mmproj` file (about 0.9 GB for Ornith). `VISION=gpu` is accepted by the container but is not exposed in the template
+and is untested on the supported cards; the tested profile keeps pictures off. The other shape models (`nemochonk`,
+`deepseek41`, `glimmer`, `hy4-flash`) read pictures inside their own engine and need no `strata-vision`.
 
 ## Profiles
 
@@ -153,6 +155,7 @@ saved in `diagnosis.txt` in the data folder (without the API key).
 
 - `does not fit on this graphics card`: lower **Context** or choose a smaller **Conversation memory**.
 - `not enough device memory`: keep Context short and Drafting off, or choose a smaller model.
+- `qwen4-35b-a3b` hangs during the start (page-locked tier): on Unraid raise `--shm-size=2g` to `8g` in the container's extra parameters; on TrueNAS use `shm_size: 8gb` (see `truenas/compose-qwen4.yaml`). Also keep the models on an SSD.
 - `illegal instruction`: something uses AVX2 after all. Keep the log and report it.
 - Warnings about a CPU without AVX2 are expected with this image.
 
@@ -164,13 +167,15 @@ changed, also set **base_image** (for example `ghcr.io/popoboxxo/strata:latest-l
 reused and only the files in `legacy/` are added, which takes minutes instead of hours. The workflow:
 
 1. `check.py`: every model in the dropdown must still exist in that release.
-2. `build-engines.sh`: upstream's packaging scripts with the build-copy patches (sm_6x `__nanosleep`, AVX2 LUT `constexpr` for 0.2.47+), CUDA 12.9, sm_61 to sm_120, AVX as the CPU floor, including the `strata-vision` picture reader built with the same AVX floor and CUDA architectures.
+2. `build-engines.sh`: upstream's packaging scripts with the build-copy patches (sm_6x `__nanosleep`, AVX2 LUT `constexpr` for 0.2.47+), CUDA 12.9, sm_61 to sm_120, AVX as the CPU floor, including the `strata-vision` picture reader (main engine and the q4_lite shape for Qwen4) built with the same AVX floor and CUDA architectures.
 3. Upstream's `tools/docker/build.sh`, then `Dockerfile` on top (`entrypoint.sh`, diagnosis, `strata-clean`).
-4. `smoke.Dockerfile`: all five engines start on an emulated Ivy Bridge CPU.
+4. `smoke.Dockerfile`: all five engines, both picture readers and `strata --families` start on an emulated Ivy Bridge CPU.
 5. Only on request: push to `ghcr.io/popoboxxo/strata` and create the release.
 
-No upstream file is changed, so syncing the fork causes no conflicts. If upstream changes its build scripts so that the
-build no longer fits, the workflow fails and the old image stays.
+Our additions live in files upstream does not have (`legacy/`, `.github/workflows/legacy-image.yml`, `.meta-config/`,
+`.claude/`). The fork does change three upstream files on purpose: AGENTS.md, CLAUDE.md and .gitignore (agent-meta),
+so a sync can conflict there and the fork's version is kept. If upstream changes its build scripts so that the build
+no longer fits, the workflow fails and the old image stays.
 
 For maintainers:
 

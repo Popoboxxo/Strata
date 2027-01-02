@@ -56,7 +56,7 @@ Card class: 8 GB card, RTX generation. Image `0.2.46-legacy.5`.
 - A later manual `strata --families` check listed `qwen35moe`, so the engine can run it.
 - Suspected, not proven: the check at start ran into its 60 s timeout.
 - The report's `Cause: CPU instruction` line was wrong. It matches the AVX2 warning.
-- Vision: image `0.2.46-legacy.7` and newer contain the `strata-vision` reader with the AVX CPU floor, so `VISION=cpu` is possible. A real image request has not been tested on this host yet; expect slow CPU encoding, about 1 GB extra RAM and the 0.9 GB `mmproj` download on first use.
+- Vision: image `0.2.46-legacy.7` and newer contain the `strata-vision` reader with the AVX CPU floor for the main engine models (Ornith, Qwen3.6, Qwen3.8-Flash-Next) and for Qwen4 in the q4_lite package, so `VISION=cpu` is possible. A real image request has not been tested on this host yet; expect slow CPU encoding, about 1 GB extra RAM and the 0.9 GB `mmproj` download on first use.
 
 ## What to try instead
 
@@ -72,5 +72,12 @@ Glimmer on an 8 GB card without AVX2 is not recommended. There is no smaller GSQ
 
 | MODEL_CHOICE | CONTEXT | KV | DRAFTING | VISION | PARALLEL | Notes | Compose |
 |---|---|---|---|---|---|---|---|
-| `qwen4-35b-a3b/Compact` | 8k first, then 32k | default | off | off | 1 | There is no 16k step for Qwen4. Download about 23 GB. | [compose-qwen4.yaml](truenas/compose-qwen4.yaml) (8k) |
+| `qwen4-35b-a3b/Compact` | 8k first, then 32k | default | off | off | 1 | Tried once: starts with shm_size 8gb, but only 1 to 2 tokens/s and the engine stopped four times in 10 minutes (see below). There is no 16k step for Qwen4. Download about 23 GB. | [compose-qwen4.yaml](truenas/compose-qwen4.yaml) (8k) |
 | `coder/IQ1_M` | 16k | default | off | off | 1 | Download about 58 GB. Probably slow on a small card. | [compose-coder.yaml](truenas/compose-coder.yaml) |
+
+### Qwen4 (tried once, image `0.2.46-legacy.6`)
+
+- With `shm_size: 2gb` the first start stopped at the page-locked tier (`Q4S page-locked tier: 3.73 GiB of VRAM-held experts handed back before it is sized`) and the engine was stopped after about 10 minutes; the models also sat on an HDD pool at first.
+- With `shm_size: 8gb` and the models on an SSD pool the start worked (about 11 to 13 minutes).
+- After that: about 1 to 2 tokens/s decode; a 16k prompt returned HTTP 400 (the settings were off-spec: Qwen4 has no 16k step); the engine stopped four times in 10 minutes. Not usable on this host.
+- On Unraid, raise `--shm-size=2g` to `8g` in the container's extra parameters for Qwen4.

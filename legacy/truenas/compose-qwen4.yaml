@@ -1,5 +1,5 @@
 # Strata on TrueNAS (25.10): Apps -> Discover Apps -> ⋮ -> Install via YAML, paste this file, change the lines marked CHANGE.
-# EXPERIMENTAL, UNOFFICIAL BUILD. USE AT YOUR OWN RISK. qwen4-35b-a3b/Compact: not tested; next step after 8k is 32k. Settings: ../README.md
+# EXPERIMENTAL, UNOFFICIAL BUILD. USE AT YOUR OWN RISK. qwen4-35b-a3b/Compact: tried once on TrueNAS, see TESTED.md; not usable there (1-2 tokens/s, crashes). Needs shm_size 8gb (set below). Settings: ../README.md
 services:
   strata:
     image: ghcr.io/popoboxxo/strata:latest-legacy
@@ -14,7 +14,7 @@ services:
       CONTEXT: "8k"                      # 8k, 16k, 32k, 48k, 64k, 128k, 256k
       KV: "default"                      # conversation memory: default, fp16, int8, q4_0
       DRAFTING: "off"                    # off, auto, mtp, dflash2
-      VISION: "off"                      # off, cpu
+      VISION: "off"                      # off, cpu (gpu is experimental)
       PARALLEL: "1"                      # 1 to 8
     deploy:
       resources:
@@ -25,5 +25,5 @@ services:
               capabilities: [gpu]
     ulimits:
       memlock: -1
-    shm_size: 2gb
+    shm_size: 8gb                        # Qwen4 allocates a 3.7 GB page-locked tier; 2gb hangs the first start
     stop_grace_period: 120s

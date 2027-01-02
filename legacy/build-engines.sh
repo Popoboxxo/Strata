@@ -57,11 +57,14 @@ grep -q 'STRATA_ISA_FLOOR=avx' "$src/tools/packaging/build_cuda_linux.sh" \
 # The RPATH flags: the packager refuses a program that looks for libraries in a folder of the build machine.
 export STRATA_CMAKE_EXTRA="-DSTRATA_PORTABLE=OFF -DSTRATA_ISA_FLOOR=avx -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_SKIP_BUILD_RPATH=OFF -DCMAKE_INSTALL_RPATH=\$ORIGIN"
 
-# The main package carries the picture reader (Ornith/Qwen3.6/Qwen4 pictures). The q4_lite shape stays text-only;
-# Qwen4 uses the main package's reader, and the other shape engines carry their own vision paths.
+# The picture reader (strata-vision) goes into the two packages whose models read pictures with it: the main engine
+# (Ornith, Qwen3.6, Qwen3.8-Flash-Next) and the q4_lite shape (Qwen4-35B-A3B). Upstream's own q4_lite package carries
+# strata-vision too (fetch-engines.py: "strata-q4-lite + strata + strata-vision"), and setup turns pictures off
+# ("this engine component has no image encoder") when the q4_lite package has no reader. The other shapes (nemochonk,
+# dsv41, glimmer) read pictures inside their own runner and need no strata-vision.
 BUILD_VISION=1 BUILD=/tmp/build-main OUT="$out/engine" sh "$src/tools/packaging/build_cuda_linux.sh"
-# Qwen4-35B-A3B runs on its own engine shape
-BUILD_VISION=0 SHAPE=q4_lite BUILD=/tmp/build-q4 OUT="$out/q4_lite" sh "$src/tools/packaging/build_cuda_linux.sh"
+# Qwen4-35B-A3B runs on its own engine shape; with the reader beside its strata
+BUILD_VISION=1 SHAPE=q4_lite BUILD=/tmp/build-q4 OUT="$out/q4_lite" sh "$src/tools/packaging/build_cuda_linux.sh"
 
 # the floor must really be in both builds (a later upstream change could override it)
 for b in /tmp/build-main /tmp/build-q4; do
