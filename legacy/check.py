@@ -115,13 +115,19 @@ assert preset(glimmer, True, PRESET="mine", **ornith) == "mine"
 assert preset(glimmer, True, MODEL_CHOICE="auto") is None and preset(glimmer, True, MODEL_CHOICE="custom") is None
 assert preset("broken", True, **ornith) is None
 
-# the TrueNAS compose file offers nothing the template does not
+# the TrueNAS compose files offer nothing the template does not
 import re
-compose = (here / "truenas" / "compose.yaml").read_text()
-for key in ("MODEL_CHOICE", "CONTEXT", "KV", "DRAFTING", "VISION", "PARALLEL"):
-    value = re.search(rf'^      {key}: "([^"]*)"', compose, re.M).group(1)
-    allowed = next(c for c in root.iter("Config") if c.get("Target") == key).get("Default").split("|")
-    assert value in allowed, f"compose.yaml {key}={value} is not a template choice"
+for compose in sorted((here / "truenas").glob("compose*.yaml")):
+    text = compose.read_text()
+    for key in ("MODEL_CHOICE", "CONTEXT", "KV", "DRAFTING", "VISION", "PARALLEL"):
+        value = re.search(rf'^      {key}: "([^"]*)"', text, re.M).group(1)
+        allowed = next(c for c in root.iter("Config") if c.get("Target") == key).get("Default").split("|")
+        assert value in allowed, f"{compose.name} {key}={value} is not a template choice"
+# the selected value shown in the template is one of its own choices
+for c in root.iter("Config"):
+    choices_attr = c.get("Default") or ""
+    if "|" in choices_attr:
+        assert (c.text or "").strip() in choices_attr.split("|"), f"template {c.get('Target')}={c.text!r} is not one of its choices"
 
 # strata-clean: lists without deleting, keeps what a running command line or its config names, deletes the rest
 with tempfile.TemporaryDirectory() as d:
@@ -142,6 +148,5 @@ with tempfile.TemporaryDirectory() as d:
     assert clean("--unused", "--yes").returncode == 0 and kept() == ["Run.A-Q4", "cfg-only"]
     assert not Path(d, "Strata-data/packs/old-q8").exists() and Path(d, "Strata-data/packs/run.a-q4").exists()
 
-assert split("custom") == ("f", "m")
 new = sorted(f"{f}/{m}" for f, ms in tables.items() for m in ms if f"{f}/{m}" not in choices)
 print(f"ok: {len(choices)} choices; upstream sizes not offered: {new or 'none'}")

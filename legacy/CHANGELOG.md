@@ -6,10 +6,12 @@ The template shows the same list; its `<Date>` is the date of the newest entry.
 ## 0.2.46-legacy.7 (2027-01-02)
 ### New
 
-- Pictures for Ornith, Qwen3.6 and Qwen4: the image now builds the `strata-vision` picture reader with the same AVX CPU floor and the same Pascal-to-Blackwell CUDA architectures as the engine. Set **Pictures** (`VISION`) to `cpu`; encoding runs on the processor (about 1 GB RAM, no graphics memory). A real picture on legacy hardware is not tested yet, and GPU encoding is not exposed in the template.
+- Pictures for Ornith, Qwen3.6, Qwen3.8-Flash-Next and Qwen4: the image now builds the `strata-vision` picture reader for the main engine and for the q4_lite shape (Qwen4), with the same AVX CPU floor and the same Pascal-to-Blackwell CUDA architectures as the engine. Set **Pictures** (`VISION`) to `cpu`; encoding runs on the processor (about 1 GB RAM, no graphics memory). A real picture on legacy hardware is not tested yet, and GPU encoding is not exposed in the template. The other shape models (NemoChonk, DeepSeek, Muse-Glimmer, hy4-flash) read pictures in their own engine.
 
 ### Changed
 
+- Default model in the Unraid template is now `ornith/Q4_K_M`, the tested combination (was `qwen4-35b-a3b/Compact`)
+- TrueNAS `compose-qwen4.yaml`: `shm_size: 8gb` (Qwen4 allocates a 3.7 GB page-locked tier)
 - Glimmer on a card that is too small: the container log warns when part of the model runs on a CPU without AVX2/FMA/F16C (about 0.8 tokens/s), and `diagnosis.txt` keeps the engine line `hybrid CPU+GPU FFN active`
 - A failed start with too little video memory now names the lowest free video memory seen while the engine ran
 - A warning about a missing AVX2 no longer makes the diagnosis claim `illegal instruction`
